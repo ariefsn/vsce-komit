@@ -95,6 +95,15 @@ export async function promptForApiKey(profile: ProviderProfile): Promise<string 
 	});
 }
 
+export function validateUrl(value: string): string | undefined {
+	try {
+		new URL(value.trim());
+		return undefined;
+	} catch {
+		return 'Enter a valid URL';
+	}
+}
+
 async function buildCustomProfile(): Promise<ProviderProfile | undefined> {
 	const label = await vscode.window.showInputBox({
 		title: 'Custom provider (1/2)',
@@ -112,14 +121,7 @@ async function buildCustomProfile(): Promise<ProviderProfile | undefined> {
 		prompt: 'OpenAI-compatible base URL',
 		placeHolder: 'https://example.com/v1',
 		ignoreFocusOut: true,
-		validateInput: value => {
-			try {
-				new URL(value);
-				return undefined;
-			} catch {
-				return 'Enter a valid URL';
-			}
-		},
+		validateInput: validateUrl,
 	});
 	if (!baseUrl) {
 		return undefined;

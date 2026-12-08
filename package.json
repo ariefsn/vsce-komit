@@ -3,7 +3,7 @@
   "displayName": "Komit",
   "description": "Generate commit messages and PR descriptions from your changes, using any AI provider.",
   "icon": "assets/icon.png",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "publisher": "ariefsn",
   "license": "MIT",
   "engines": {
@@ -123,6 +123,11 @@
       {
         "command": "komit.selectModel",
         "title": "Select Model",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.manageProviders",
+        "title": "Manage Providers",
         "category": "Komit"
       },
       {

@@ -38,20 +38,19 @@ export async function generatePr(context: vscode.ExtensionContext, rootUri: vsco
 	const name = repoLabel(api, repo);
 	const prefix = name ? `[${name}] ` : '';
 
+	const head = repo.state.HEAD?.name;
 	const suggested = await resolveBaseBranch(
 		api.git.path,
 		cwd,
 		config.get<string>('baseBranch') ?? '',
 		lastBase(context, repo.rootUri),
+		head,
 	);
 
-	const head = repo.state.HEAD?.name;
-	const base = await askForBase(api.git.path, cwd, suggested, [name, head].filter(Boolean).join(' · '));
+	const base = await askForBase(api.git.path, cwd, suggested, head, [name, head].filter(Boolean).join(' · '));
 	if (!base) {
 		return;
 	}
-
-	await rememberBase(context, repo.rootUri, base);
 
 	const profile = getActiveProfile() ?? await runSetup(context.secrets);
 	if (!profile) {
@@ -107,6 +106,10 @@ export async function generatePr(context: vscode.ExtensionContext, rootUri: vsco
 		return;
 	}
 
+	// Only a base that produced a description is remembered, so one wrong pick
+	// (which fails with "no commits") does not become the suggestion forever.
+	await rememberBase(context, repo.rootUri, base);
+
 	await vscode.env.clipboard.writeText(description);
 	const document = await vscode.workspace.openTextDocument({ content: description, language: 'markdown' });
 	await vscode.window.showTextDocument(document, { preview: false });
@@ -130,9 +133,10 @@ async function askForBase(
 	gitPath: string,
 	cwd: string,
 	suggested: BasePreselection | undefined,
+	head: string | undefined,
 	from: string,
 ): Promise<string | undefined> {
-	const branches = await listBranches(gitPath, cwd);
+	const branches = await listBranches(gitPath, cwd, head);
 	if (branches.length === 0) {
 		throw new KomitError('Could not work out which branch to compare against. Set komit.baseBranch.');
 	}

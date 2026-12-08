@@ -201,23 +201,30 @@ export async function resolveBaseBranch(
 	cwd: string,
 	configured: string,
 	lastUsed: string | undefined,
+	head: string | undefined,
 ): Promise<BasePreselection | undefined> {
-	if (lastUsed?.trim() && await refExists(gitPath, cwd, lastUsed.trim())) {
-		return { branch: lastUsed.trim(), source: 'last used' };
+	// The last-used base is remembered per repository, not per branch, so it
+	// can be the branch now checked out. A branch is never its own base.
+	const own = await ownBranchNames(gitPath, cwd, head);
+	const usable = async (ref: string | undefined) =>
+		!!ref?.trim() && !own.has(ref.trim()) && await refExists(gitPath, cwd, ref.trim());
+
+	if (await usable(lastUsed)) {
+		return { branch: lastUsed!.trim(), source: 'last used' };
 	}
 
-	if (configured.trim() && await refExists(gitPath, cwd, configured.trim())) {
+	if (await usable(configured)) {
 		return { branch: configured.trim(), source: 'from komit.baseBranch' };
 	}
 
 	const remoteHead = (await runGit(gitPath, cwd, ['symbolic-ref', 'refs/remotes/origin/HEAD'])
-		.catch(() => '')).trim();
-	if (remoteHead) {
-		return { branch: remoteHead.replace('refs/remotes/', ''), source: 'detected' };
+		.catch(() => '')).trim().replace('refs/remotes/', '');
+	if (remoteHead && !own.has(remoteHead)) {
+		return { branch: remoteHead, source: 'detected' };
 	}
 
 	for (const candidate of ['main', 'master', 'develop']) {
-		if (await refExists(gitPath, cwd, candidate)) {
+		if (await usable(candidate)) {
 			return { branch: candidate, source: 'detected' };
 		}
 	}
@@ -235,14 +242,32 @@ function refExists(gitPath: string, cwd: string, ref: string): Promise<boolean> 
  * Local and remote branches. Remotes have to be in here: the detected base is
  * usually `origin/main`, which `git branch` alone would never list.
  */
-export async function listBranches(gitPath: string, cwd: string): Promise<string[]> {
+export async function listBranches(gitPath: string, cwd: string, head?: string): Promise<string[]> {
+	// %(symref) is set for origin/HEAD, which newer Git shortens to plain
+	// "origin", so filtering on a "/HEAD" suffix is not enough.
 	const out = await runGit(gitPath, cwd, [
-		'for-each-ref', '--format=%(refname:short)', 'refs/heads', 'refs/remotes',
+		'for-each-ref', '--format=%(refname:short)%09%(symref)', 'refs/heads', 'refs/remotes',
 	]).catch(() => '');
+	const own = await ownBranchNames(gitPath, cwd, head);
 
 	return out.split('\n')
-		.map(l => l.trim())
-		.filter(l => l && !l.endsWith('/HEAD'));
+		.map(l => l.split('\t'))
+		.filter(([name, symref]) => name?.trim() && !symref?.trim() && !name.endsWith('/HEAD'))
+		.map(([name]) => name.trim())
+		.filter(name => !own.has(name));
+}
+
+/**
+ * The checked-out branch and its remote-tracking copies (origin/<head>, …).
+ * None of them can be a PR's base.
+ */
+export async function ownBranchNames(gitPath: string, cwd: string, head: string | undefined): Promise<Set<string>> {
+	if (!head) {
+		return new Set();
+	}
+	const remotes = (await runGit(gitPath, cwd, ['remote']).catch(() => ''))
+		.split('\n').map(r => r.trim()).filter(Boolean);
+	return new Set([head, ...remotes.map(r => `${r}/${head}`)]);
 }
 
 export async function collectBranchContext(

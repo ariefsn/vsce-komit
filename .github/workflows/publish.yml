@@ -1,0 +1,134 @@
+name: Publish
+
+# Automatic release on every merge to main that bumps "version" in package.json:
+#   release: build VSIX → create GitHub Release v<version>
+#   then, in parallel: publish to the VS Code Marketplace | publish to Open VSX
+# A push to main that leaves the version unchanged (tag already exists) does nothing.
+#
+# If a publish job fails after the release was created, fix the cause and run
+# this workflow manually (Actions → Publish → Run workflow) on main: every step
+# is safe to repeat, and the store that already succeeded is skipped.
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Manual runs can be started from any branch; only main may publish.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      run: ${{ steps.version.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check version
+        id: version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          # On push, an existing tag means the version was not bumped: skip.
+          # A manual run always proceeds, to retry a failed publish.
+          if [ "${{ github.event_name }}" = "push" ] && git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "Version $VERSION is already released, nothing to do."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.version.outputs.run == 'true'
+        with:
+          node-version: 20
+          cache: yarn
+
+      - name: Install
+        if: steps.version.outputs.run == 'true'
+        run: yarn install --frozen-lockfile
+
+      - name: Build VSIX
+        if: steps.version.outputs.run == 'true'
+        run: yarn vsix
+
+      - name: Upload VSIX for the publish jobs
+        if: steps.version.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: komit-${{ steps.version.outputs.version }}.vsix
+          if-no-files-found: error
+
+      - name: Create GitHub release
+        if: steps.version.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" "komit-$VERSION.vsix" --clobber
+            exit 0
+          fi
+          # Release notes: this version's section of CHANGELOG.md.
+          awk -v v="$VERSION" '
+            index($0, "## [" v "]") == 1 { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          gh release create "v$VERSION" "komit-$VERSION.vsix" \
+            --title "v$VERSION" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA"
+
+  marketplace:
+    name: Publish to VS Code Marketplace
+    needs: release
+    if: needs.release.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Publish
+        run: npx --yes @vscode/vsce@^3 publish --packagePath "komit-${{ needs.release.outputs.version }}.vsix" --skip-duplicate
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+
+  openvsx:
+    name: Publish to Open VSX
+    needs: release
+    if: needs.release.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Publish
+        run: npx --yes ovsx@^0.10 publish "komit-${{ needs.release.outputs.version }}.vsix" --skip-duplicate
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
