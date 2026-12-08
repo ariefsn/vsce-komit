@@ -8,6 +8,9 @@
 - Leave the API key blank to remove the stored one, for a local server that no longer needs it
 - Reach the same screen from **Select Provider → Manage providers…** and from **Configure**
 - Changing the model no longer moves the provider to the bottom of the list
+- Stop offering the checked-out branch as the PR base. The last-used base is remembered per repository, so after targeting a branch once, switching to that branch suggested it as its own base and pressing Enter failed with "no commits". The branch and its `origin/` copy are now left out of the list and never pre-selected
+- Remember a base only after it produced a description. It used to be saved as soon as it was picked, so one mistaken pick that failed was suggested again on every later run
+- Drop the stray `origin` entry from the base branch list. It was `origin/HEAD`, which newer Git abbreviates to the remote name, so the `/HEAD` filter missed it
 
 ## [0.5.1]
 
