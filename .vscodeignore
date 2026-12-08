@@ -13,6 +13,7 @@ esbuild.js
 eslint.config.mjs
 yarn.lock
 PRD.md
+docs/**
 vsc-extension-quickstart.md
 **/tsconfig.json
 **/eslint.config.mjs
