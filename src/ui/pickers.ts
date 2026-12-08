@@ -1,13 +1,14 @@
 import * as vscode from 'vscode';
-import { createProvider, getProfiles, saveProfile } from '../providers/registry';
+import { createProvider, getProfiles, updateProfile } from '../providers/registry';
 import type { ProviderProfile } from '../providers/types';
 
 interface ProfileItem extends vscode.QuickPickItem {
 	profile?: ProviderProfile;
 	addNew?: boolean;
+	manage?: boolean;
 }
 
-export async function pickProvider(activeId: string | undefined): Promise<ProviderProfile | 'add-new' | undefined> {
+export async function pickProvider(activeId: string | undefined): Promise<ProviderProfile | 'add-new' | 'manage' | undefined> {
 	const profiles = getProfiles();
 
 	// detail always renders on a second row, so the check goes in the label.
@@ -19,6 +20,9 @@ export async function pickProvider(activeId: string | undefined): Promise<Provid
 
 	items.push({ label: '', kind: vscode.QuickPickItemKind.Separator });
 	items.push({ label: '$(add) Add a provider…', addNew: true });
+	if (profiles.length) {
+		items.push({ label: '$(gear) Manage providers…', detail: 'Rename, change the API key, or delete', manage: true });
+	}
 
 	const picked = await vscode.window.showQuickPick(items, {
 		title: 'Komit: select provider',
@@ -28,7 +32,10 @@ export async function pickProvider(activeId: string | undefined): Promise<Provid
 	if (!picked) {
 		return undefined;
 	}
-	return picked.addNew ? 'add-new' : picked.profile;
+	if (picked.addNew) {
+		return 'add-new';
+	}
+	return picked.manage ? 'manage' : picked.profile;
 }
 
 /**
@@ -74,5 +81,5 @@ async function listModelsQuietly(profile: ProviderProfile, secrets: vscode.Secre
 }
 
 export async function setModel(profile: ProviderProfile, model: string): Promise<void> {
-	await saveProfile({ ...profile, model }, false);
+	await updateProfile({ ...profile, model });
 }

@@ -51,6 +51,8 @@ Nothing below this line is required.
   > Switch providers, or add one.
 - Komit: Select Model
   > Pick a model for the active provider.
+- Komit: Manage Providers
+  > Rename a provider, change its API key, base URL or model, or delete it.
 - Komit: Edit Prompt
   > Customize the instructions, for you or for the repository.
 - Komit: Edit Signature
@@ -71,6 +73,8 @@ Nothing below this line is required.
 Those are the profiles that ship ready to use. The `openai` class takes any base URL, though, so anything OpenAI-compatible works too, Together and vLLM included. Add one through **Komit: Select Provider → Add custom provider…**
 
 Keep as many as you like and switch in one command. A cheap fast model for routine commits, something stronger when it matters.
+
+To fix a mistyped or rotated API key, rename a provider, point it at a different base URL, or remove it, use **Komit: Manage Providers**. Renaming keeps the stored key. Deleting a provider also removes its key from the OS keychain.
 
 ![Switching the active provider](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/select-provider.png)
 

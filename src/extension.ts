@@ -15,6 +15,7 @@ import { createProvider, getActiveProfile } from './providers/registry';
 import type { Provider } from './providers/types';
 import { pickModel, pickProvider, setModel } from './ui/pickers';
 import { runSetup } from './ui/setup';
+import { manageProviders } from './ui/manage';
 
 const STAGED_CONTEXT_KEY = 'komit.hasStagedChanges';
 const ACKNOWLEDGED_KEY = 'komit.acknowledgedDestinations';
@@ -39,6 +40,8 @@ export async function activate(context: vscode.ExtensionContext) {
 			generatePr(context, arg?.rootUri).catch(showError)),
 		vscode.commands.registerCommand('komit.selectProvider', () => selectProvider(context).catch(showError)),
 		vscode.commands.registerCommand('komit.selectModel', () => selectModel(context).catch(showError)),
+		vscode.commands.registerCommand('komit.manageProviders', () =>
+			manageProviders(context.secrets).catch(showError)),
 		vscode.commands.registerCommand('komit.openSettings', () =>
 			vscode.commands.executeCommand('workbench.action.openSettings', '@ext:ariefsn.komit')),
 		vscode.commands.registerCommand('komit.editPrompt', () =>
@@ -237,6 +240,11 @@ async function selectProvider(context: vscode.ExtensionContext): Promise<void> {
 
 	if (picked === 'add-new') {
 		await runSetup(context.secrets);
+		return;
+	}
+
+	if (picked === 'manage') {
+		await manageProviders(context.secrets);
 		return;
 	}
 

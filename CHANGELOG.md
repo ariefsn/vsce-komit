@@ -1,5 +1,14 @@
 # Change Log
 
+## [0.6.0]
+
+- Add **Komit: Manage Providers**. Pick a provider, then rename it, change its API key, base URL or model, make it active, or delete it. Until now a wrong or rotated key could only be fixed by hand, because setup skips the key prompt once a key is stored
+- Renaming changes only the display name. The provider keeps its id, so its stored API key and active status carry over
+- Deleting a provider also removes its API key from the OS keychain. If it was the active provider, the next generation starts setup again
+- Leave the API key blank to remove the stored one, for a local server that no longer needs it
+- Reach the same screen from **Select Provider → Manage providers…** and from **Configure**
+- Changing the model no longer moves the provider to the bottom of the list
+
 ## [0.5.1]
 
 - Strip the trailers and credits a model signs its own work with — `Co-authored-by:`, `Signed-off-by:`, and the "Generated with" line the CLI providers append out of habit. `komit.signature` is the only source of trailers, and it is applied after generation so a configured one still lands

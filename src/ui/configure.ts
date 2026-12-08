@@ -37,6 +37,7 @@ const SETTINGS: Setting[] = [
 
 	{ key: 'activeProvider', label: 'Provider…', group: 'Provider', type: 'command', command: 'komit.selectProvider', summary: v => String(v || 'not set') },
 	{ key: '', label: 'Model…', group: 'Provider', type: 'command', command: 'komit.selectModel' },
+	{ key: 'providers', label: 'Manage providers…', group: 'Provider', type: 'command', command: 'komit.manageProviders', summary: countOf('provider') },
 
 	{ key: 'excludeGlobs', label: 'Excluded paths', group: 'Diff', type: 'array', summary: countOf('pattern') },
 	{ key: 'excludeGlobs.additional', label: 'Extra exclusions', group: 'Diff', type: 'array', summary: countOf('pattern') },
