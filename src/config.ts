@@ -1,41 +1,82 @@
 import * as vscode from 'vscode';
 import { DEFAULT_COMMIT_TYPES, type BodyStyle, type Limits, type ScopeSource, type StyleOptions } from './prompt/default';
+import { DEFAULT_MAX_TOKENS } from './providers/http';
+import type { ProviderProfile } from './providers/types';
 import { DEFAULT_TICKET_PATTERN, extractTicket } from './ticket';
 
 export type PrivacyNotice = 'once' | 'always' | 'never';
 
-function config() {
-	return vscode.workspace.getConfiguration('komit');
+/** Pass the repository root so workspace and folder settings apply to it. */
+function config(scope?: vscode.Uri) {
+	return vscode.workspace.getConfiguration('komit', scope);
 }
 
-function counts(key: string, fallback: number[]): number[] {
-	const value = config().get<number[]>(key);
+function counts(key: string, fallback: number[], scope?: vscode.Uri): number[] {
+	const value = config(scope).get<number[]>(key);
 	return Array.isArray(value) && value.length && value.every(n => Number.isFinite(n) && n > 0)
 		? value
 		: fallback;
 }
 
-export function limits(): Limits {
+export function limits(scope?: vscode.Uri): Limits {
 	return {
-		bodyBullets: counts('limits.bodyBullets', [2, 4]),
-		prSummaryBullets: counts('limits.prSummaryBullets', [1, 2]),
-		prChangesBullets: counts('limits.prChangesBullets', [3, 6]),
-		bulletChars: config().get<number>('limits.bulletChars') ?? 120,
-		subjectChars: config().get<number>('limits.subjectChars') ?? 72,
+		bodyBullets: counts('limits.bodyBullets', [2, 4], scope),
+		prSummaryBullets: counts('limits.prSummaryBullets', [1, 2], scope),
+		prChangesBullets: counts('limits.prChangesBullets', [3, 6], scope),
+		bulletChars: config(scope).get<number>('limits.bulletChars') ?? 120,
+		subjectChars: config(scope).get<number>('limits.subjectChars') ?? 72,
 	};
 }
 
-export function styleOptions(branch = ''): StyleOptions {
-	const types = config().get<string[]>('commitTypes');
+/**
+ * @param messageBudget Characters the model may use for the whole message, once
+ * the signature has been set aside. Omit for no limit.
+ */
+export function styleOptions(branch = '', scope?: vscode.Uri, messageBudget?: number): StyleOptions {
+	const types = config(scope).get<string[]>('commitTypes');
 
 	return {
-		conventionalCommits: config().get<boolean>('conventionalCommits') ?? true,
+		conventionalCommits: config(scope).get<boolean>('conventionalCommits') ?? true,
 		commitTypes: types?.length ? types : DEFAULT_COMMIT_TYPES,
-		bodyStyle: config().get<BodyStyle>('bodyStyle') ?? 'bullets',
-		scopeSource: config().get<ScopeSource>('scopeSource') ?? 'auto',
-		limits: limits(),
+		bodyStyle: config(scope).get<BodyStyle>('bodyStyle') ?? 'bullets',
+		scopeSource: config(scope).get<ScopeSource>('scopeSource') ?? 'auto',
+		limits: limits(scope),
 		ticket: ticketFor(branch),
+		messageBudget,
 	};
+}
+
+function positiveInt(value: unknown): number | undefined {
+	return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
+/** The profile's own budget first, then komit.maxOutputTokens, then 512. */
+export function maxOutputTokens(profile: ProviderProfile, scope?: vscode.Uri): number {
+	return positiveInt(profile.maxTokens)
+		?? positiveInt(config(scope).get<number>('maxOutputTokens'))
+		?? DEFAULT_MAX_TOKENS;
+}
+
+/** The global komit.maxOutputTokens, for showing what an unset profile falls back to. */
+export function defaultMaxOutputTokens(scope?: vscode.Uri): number {
+	return positiveInt(config(scope).get<number>('maxOutputTokens')) ?? DEFAULT_MAX_TOKENS;
+}
+
+/**
+ * The cap on the whole commit message, signature included. The profile's own
+ * value wins, and 0 there means no limit even when the workspace sets one.
+ * Returns 0 for no limit.
+ */
+export function messageChars(profile: ProviderProfile | undefined, scope?: vscode.Uri): number {
+	const own = profile?.messageChars;
+	if (typeof own === 'number' && Number.isInteger(own) && own >= 0) {
+		return own;
+	}
+	return defaultMessageChars(scope);
+}
+
+export function defaultMessageChars(scope?: vscode.Uri): number {
+	return positiveInt(config(scope).get<number>('limits.messageChars')) ?? 0;
 }
 
 export function ticketFor(branch: string): string | undefined {

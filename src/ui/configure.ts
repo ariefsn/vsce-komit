@@ -28,6 +28,7 @@ const SETTINGS: Setting[] = [
 	{ key: 'limits.prChangesBullets', label: 'PR changes bullets', group: 'Limits', type: 'range', summary: asRange },
 	{ key: 'limits.bulletChars', label: 'Bullet length', group: 'Limits', type: 'number', summary: v => `${v} chars` },
 	{ key: 'limits.subjectChars', label: 'Subject length', group: 'Limits', type: 'number', summary: v => `${v} chars` },
+	{ key: 'limits.messageChars', label: 'Message length', group: 'Limits', type: 'number', summary: v => typeof v === 'number' && v > 0 ? `${v} chars` : 'no limit' },
 
 	{ key: 'baseBranch', label: 'PR base branch', group: 'Message style', type: 'string', summary: v => String(v || 'auto-detect') },
 
@@ -38,6 +39,7 @@ const SETTINGS: Setting[] = [
 	{ key: 'activeProvider', label: 'Provider…', group: 'Provider', type: 'command', command: 'komit.selectProvider', summary: v => String(v || 'not set') },
 	{ key: '', label: 'Model…', group: 'Provider', type: 'command', command: 'komit.selectModel' },
 	{ key: 'providers', label: 'Manage providers…', group: 'Provider', type: 'command', command: 'komit.manageProviders', summary: countOf('provider') },
+	{ key: 'maxOutputTokens', label: 'Max output tokens (default)', group: 'Provider', type: 'number', summary: v => `${v} tokens` },
 
 	{ key: 'excludeGlobs', label: 'Excluded paths', group: 'Diff', type: 'array', summary: countOf('pattern') },
 	{ key: 'excludeGlobs.additional', label: 'Extra exclusions', group: 'Diff', type: 'array', summary: countOf('pattern') },
@@ -162,14 +164,18 @@ async function edit(setting: Setting, target: vscode.ConfigurationTarget): Promi
 		case 'number': {
 			const value = await vscode.window.showInputBox({
 				title: setting.label,
+				prompt: 'Leave empty to reset to the default',
 				value: String(config.get<number>(setting.key) ?? ''),
-				validateInput: input => /^\d+$/.test(input.trim()) && Number(input) > 0
+				validateInput: input => input.trim() === '' || (/^\d+$/.test(input.trim()) && Number(input) > 0)
 					? undefined
-					: 'Enter a positive whole number',
+					: 'Enter a positive whole number, or leave empty to reset',
 			});
-			if (value) {
-				await config.update(setting.key, Number(value.trim()), target);
+			if (value === undefined) {
+				return;
 			}
+			// Empty removes the value from this scope, so the default (or the
+			// user value, when editing workspace settings) applies again.
+			await config.update(setting.key, value.trim() === '' ? undefined : Number(value.trim()), target);
 			return;
 		}
 

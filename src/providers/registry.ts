@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import * as vscode from 'vscode';
+import { maxOutputTokens } from '../config';
 import { KomitError, MANAGE_TRUST, SELECT_PROVIDER } from '../errors';
 import { CliProvider } from './cli';
 import { AnthropicProvider, OpenAiProvider } from './http';
@@ -92,6 +93,7 @@ export async function createProvider(
 	profile: ProviderProfile,
 	secrets: vscode.SecretStorage,
 	timeoutMs: number,
+	scope?: vscode.Uri,
 ): Promise<Provider> {
 	if (profile.type === 'cli') {
 		// FR-19: a repository must never be able to choose a binary to run.
@@ -105,7 +107,8 @@ export async function createProvider(
 	}
 
 	const apiKey = await secrets.get(secretKey(profile.id)) ?? '';
+	const maxTokens = maxOutputTokens(profile, scope);
 	return profile.type === 'anthropic'
-		? new AnthropicProvider(profile, apiKey, timeoutMs)
-		: new OpenAiProvider(profile, apiKey, timeoutMs);
+		? new AnthropicProvider(profile, apiKey, timeoutMs, maxTokens)
+		: new OpenAiProvider(profile, apiKey, timeoutMs, maxTokens);
 }

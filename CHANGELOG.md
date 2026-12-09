@@ -1,5 +1,17 @@
 # Change Log
 
+## [0.7.0]
+
+- Error notifications now have a **Show Details** button. It opens the new **Komit** output panel with the request line, provider, model, max tokens, HTTP status and the raw response body, so an error such as "returned an empty response" can be traced to its cause. The API key, headers and prompt are never written there
+- CLI provider errors show the command, exit code, stderr and stdout the same way
+- Every error is also logged to the **Komit** output panel, so earlier ones can still be read after the notification is gone
+- When a model uses its whole output budget before answering, which reasoning models do, the error now says so instead of reporting an empty response
+- Add **max tokens per provider**. Set it in **Manage Providers → Change max tokens…**, or as `maxTokens` on a profile. Providers without one use the new `komit.maxOutputTokens` setting, which defaults to 512 as before
+- Add a **commit message length limit**: `komit.limits.messageChars`, or **Manage Providers → Change message length…** for one provider. It covers the whole message, signature trailers included. The model is told the limit, and if it still writes more, body lines are dropped from the bottom and then the subject is cut at a word. The default is 0, no limit, as before
+- The provider's value wins over the setting, and the setting can differ per workspace or folder. A provider's message length of 0 means no limit even where the workspace sets one
+- In **Manage Providers**, leave max tokens or message length empty to remove the provider's own value and fall back to the setting again
+- In **Configure**, leave a number setting empty to reset it to its default
+
 ## [0.6.0]
 
 - Add **Komit: Manage Providers**. Pick a provider, then rename it, change its API key, base URL or model, make it active, or delete it. Until now a wrong or rotated key could only be fixed by hand, because setup skips the key prompt once a key is stored

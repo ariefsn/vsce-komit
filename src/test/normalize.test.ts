@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 
-import { normalize } from '../normalize';
+import { fitMessage, normalize } from '../normalize';
 
 const FENCE = '```';
 const GENERATED = '🤖 Generated with [Claude Code](https://claude.com/claude-code)';
@@ -127,5 +127,47 @@ suite('normalize', () => {
 			'## Changes',
 			'- Add 40 composables across state, async, browser and media',
 		].join('\n'));
+	});
+});
+
+suite('fitMessage', () => {
+	const message = [
+		'feat(ui): add dark theme',
+		'',
+		'- Swap the palette for a dark one',
+		'- Remember the choice per workspace',
+	].join('\n');
+
+	test('leaves a message within the budget alone', () => {
+		assert.strictEqual(fitMessage(message, message.length), message);
+	});
+
+	test('drops body bullets from the bottom', () => {
+		const fitted = fitMessage(message, message.length - 1);
+
+		assert.strictEqual(fitted, 'feat(ui): add dark theme\n\n- Swap the palette for a dark one');
+	});
+
+	test('drops the whole body, blank line included, when only the subject fits', () => {
+		assert.strictEqual(fitMessage(message, 30), 'feat(ui): add dark theme');
+	});
+
+	test('cuts the subject at a word when it alone is too long', () => {
+		const fitted = fitMessage(message, 15);
+
+		assert.strictEqual(fitted, 'feat(ui): add');
+		assert.ok(fitted.length <= 15);
+	});
+
+	test('shortens a prose body at a word instead of dropping it', () => {
+		const prose = 'fix(api): retry on timeout\n\nRequests that time out are retried twice before the error reaches the user.';
+		const fitted = fitMessage(prose, 70);
+
+		assert.strictEqual(fitted, 'fix(api): retry on timeout\n\nRequests that time out are retried twice');
+		assert.ok(fitted.length <= 70);
+	});
+
+	test('keeps the subject when the signature has used the whole limit', () => {
+		assert.strictEqual(fitMessage(message, 0), 'feat(ui): add dark theme');
 	});
 });

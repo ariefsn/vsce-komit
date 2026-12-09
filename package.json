@@ -3,7 +3,7 @@
   "displayName": "Komit",
   "description": "Generate commit messages and PR descriptions from your changes, using any AI provider.",
   "icon": "assets/icon.png",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "publisher": "ariefsn",
   "license": "MIT",
   "engines": {
@@ -234,6 +234,16 @@
               "baseUrl": {
                 "type": "string",
                 "description": "openai/anthropic only: API base URL."
+              },
+              "maxTokens": {
+                "type": "number",
+                "minimum": 64,
+                "description": "openai/anthropic only: output token budget for this provider. Leave out to use komit.maxOutputTokens."
+              },
+              "messageChars": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Most characters in the whole commit message for this provider, trailers included. 0 means no limit. Leave out to use komit.limits.messageChars."
               }
             }
           }
@@ -378,6 +388,20 @@
           "minimum": 20,
           "default": 72,
           "description": "Character limit for the commit subject line. 72 is the git convention."
+        },
+        "komit.limits.messageChars": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "scope": "resource",
+          "markdownDescription": "Most characters in the whole commit message, trailers from `komit.signature` included. `0` means no limit. When the model writes more, body lines are dropped from the bottom, then the subject is cut at a word. A provider's own `messageChars` overrides this."
+        },
+        "komit.maxOutputTokens": {
+          "type": "number",
+          "minimum": 64,
+          "default": 512,
+          "scope": "resource",
+          "markdownDescription": "Output token budget for API providers. Raise it for reasoning models, which can spend the whole budget thinking and return an empty answer. A provider's own `maxTokens` overrides this."
         },
         "komit.signature": {
           "type": "array",

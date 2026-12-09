@@ -8,11 +8,14 @@ export interface ErrorAction {
 /** An error with a next step attached, per FR-16. */
 export class KomitError extends Error {
 	readonly actions: ErrorAction[];
+	/** The raw request/response behind the error, shown on demand rather than in the toast. */
+	readonly details?: string;
 
-	constructor(message: string, actions: ErrorAction[] = []) {
+	constructor(message: string, actions: ErrorAction[] = [], details?: string) {
 		super(message);
 		this.name = 'KomitError';
 		this.actions = actions;
+		this.details = details;
 	}
 }
 
@@ -31,6 +34,20 @@ export const SELECT_MODEL: ErrorAction = {
 	command: 'komit.selectModel',
 };
 
+const SHOW_DETAILS = 'Show Details';
+
+let channel: vscode.LogOutputChannel | undefined;
+
+/** The "Komit" output panel, where error details and warnings are written. */
+export function output(): vscode.LogOutputChannel {
+	channel ??= vscode.window.createOutputChannel('Komit', { log: true });
+	return channel;
+}
+
+export function initErrorOutput(context: vscode.ExtensionContext): void {
+	context.subscriptions.push(output());
+}
+
 export async function showError(error: unknown): Promise<void> {
 	if (error instanceof vscode.CancellationError) {
 		return;
@@ -38,12 +55,25 @@ export async function showError(error: unknown): Promise<void> {
 
 	const err = error instanceof KomitError
 		? error
-		: new KomitError(error instanceof Error ? error.message : String(error));
+		: new KomitError(
+			error instanceof Error ? error.message : String(error),
+			[],
+			error instanceof Error ? error.stack : undefined,
+		);
 
-	const picked = await vscode.window.showErrorMessage(
-		`Komit: ${err.message}`,
-		...err.actions.map(a => a.title),
-	);
+	output().error(err.details ? `${err.message}\n${err.details}` : err.message);
+
+	const buttons = err.actions.map(a => a.title);
+	if (err.details) {
+		buttons.push(SHOW_DETAILS);
+	}
+
+	const picked = await vscode.window.showErrorMessage(`Komit: ${err.message}`, ...buttons);
+
+	if (picked === SHOW_DETAILS) {
+		output().show(true);
+		return;
+	}
 
 	const action = err.actions.find(a => a.title === picked);
 	if (action) {
