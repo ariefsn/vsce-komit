@@ -106,6 +106,7 @@ abstract class HttpProvider implements Provider {
 			`Provider: ${this.profile.label}`,
 			`Model: ${this.profile.model ?? '(not set)'}`,
 			`Max tokens: ${this.maxTokens}`,
+			...(this.profile.reasoningEffort ? [`Reasoning effort: ${this.profile.reasoningEffort}`] : []),
 			status === undefined ? 'Status: (no response)' : `Status: ${status}`,
 			'',
 			pretty || '(empty body)',
@@ -131,16 +132,27 @@ abstract class HttpProvider implements Provider {
 				);
 			case 429:
 				return new KomitError(`${this.destination} is rate limiting this key. Wait and try again.`, [], details);
-			default:
-				return new KomitError(`${this.destination} returned ${status}. ${detail}`, [], details);
+			default: {
+				const effortHint = this.profile.reasoningEffort
+					? ` If this API does not accept reasoning_effort, clear Reasoning effort for "${this.profile.label}" in Manage Providers.`
+					: '';
+				return new KomitError(`${this.destination} returned ${status}. ${detail}${effortHint}`, [], details);
+			}
 		}
+	}
+
+	/** Only OpenAI-compatible profiles can send reasoning_effort. */
+	private get lowerEffortHint(): string {
+		return this.profile.type === 'openai' && this.profile.reasoningEffort !== 'low'
+			? ', or set its Reasoning effort to low'
+			: '';
 	}
 
 	/** An empty answer, explained when the model ran out of tokens first. */
 	protected emptyResponse(ranOutOfTokens: boolean, details: string): KomitError {
 		return new KomitError(
 			ranOutOfTokens
-				? `${this.destination} used all ${this.maxTokens} output tokens before writing an answer (the model may be spending them on reasoning). Raise max tokens for "${this.profile.label}" in Manage Providers, or komit.maxOutputTokens.`
+				? `${this.destination} used all ${this.maxTokens} output tokens before writing an answer (the model may be spending them on reasoning). Raise max tokens for "${this.profile.label}" in Manage Providers, or komit.maxOutputTokens${this.lowerEffortHint}.`
 				: `${this.destination} returned an empty response.`,
 			[],
 			details,
@@ -184,6 +196,8 @@ export class OpenAiProvider extends HttpProvider {
 				model: this.profile.model,
 				messages: [{ role: 'user', content: instruction }],
 				max_tokens: this.maxTokens,
+				// Only when set: strict APIs reject fields they do not know.
+				...(this.profile.reasoningEffort ? { reasoning_effort: this.profile.reasoningEffort } : {}),
 			}),
 		}, token);
 

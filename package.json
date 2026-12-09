@@ -3,7 +3,7 @@
   "displayName": "Komit",
   "description": "Generate commit messages and PR descriptions from your changes, using any AI provider.",
   "icon": "assets/icon.png",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "publisher": "ariefsn",
   "license": "MIT",
   "engines": {
@@ -239,6 +239,15 @@
                 "type": "number",
                 "minimum": 64,
                 "description": "openai/anthropic only: output token budget for this provider. Leave out to use komit.maxOutputTokens."
+              },
+              "reasoningEffort": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ],
+                "description": "openai only: sent as reasoning_effort. Leave out to use the model's default. Some APIs reject it."
               },
               "messageChars": {
                 "type": "number",

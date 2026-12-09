@@ -2,6 +2,9 @@ import type * as vscode from 'vscode';
 
 export type ProviderType = 'cli' | 'openai' | 'anthropic';
 
+export const REASONING_EFFORTS = ['low', 'medium', 'high'] as const;
+export type ReasoningEffort = typeof REASONING_EFFORTS[number];
+
 export interface ProviderProfile {
 	id: string;
 	label: string;
@@ -15,6 +18,8 @@ export interface ProviderProfile {
 	baseUrl?: string;
 	/** openai | anthropic: output token budget. Unset falls back to komit.maxOutputTokens. */
 	maxTokens?: number;
+	/** openai only: sent as `reasoning_effort` when set; unset leaves the model's default. */
+	reasoningEffort?: ReasoningEffort;
 	/** Cap on the whole commit message. Unset falls back to komit.limits.messageChars; 0 means no limit. */
 	messageChars?: number;
 }
