@@ -1,9 +1,9 @@
 import * as vscode from 'vscode';
 import { getGitAPI, type GitAPI, type GitRepository } from './git/api';
 import { collectContext, hasStagedChanges, repoLabel, resolveRepository } from './git/repository';
-import { KomitError, showError } from './errors';
-import { normalize } from './normalize';
-import { privacyNotice, signature, styleOptions, ticketFor } from './config';
+import { initErrorOutput, KomitError, output, showError } from './errors';
+import { fitMessage, normalize } from './normalize';
+import { messageChars, privacyNotice, signature, styleOptions, ticketFor } from './config';
 import { buildStyleRules } from './prompt/default';
 import { resolvePrompt } from './prompt/resolve';
 import { render, type TemplateVars } from './prompt/render';
@@ -31,6 +31,7 @@ function currentRepoRoot(): vscode.Uri | undefined {
 }
 
 export async function activate(context: vscode.ExtensionContext) {
+	initErrorOutput(context);
 	context.subscriptions.push(
 		vscode.commands.registerCommand('komit.generate', (arg?: { rootUri?: vscode.Uri }) =>
 			generate(context, arg?.rootUri).catch(showError)),
@@ -92,7 +93,7 @@ async function generate(
 
 	const config = vscode.workspace.getConfiguration('komit');
 	const timeoutMs = (config.get<number>('timeoutSeconds') ?? 90) * 1000;
-	const provider = await createProvider(profile, context.secrets, timeoutMs);
+	const provider = await createProvider(profile, context.secrets, timeoutMs, repo.rootUri);
 
 	if (!await acknowledgeDestination(context, provider)) {
 		return;
@@ -157,9 +158,16 @@ async function run(
 		branch: staged.branch || '(unknown)',
 		userHint: !overwrite && existing ? existing : '(nothing typed yet)',
 		language: config.get<string>('language') ?? 'English',
-		styleRules: buildStyleRules(styleOptions(staged.branch)),
+		styleRules: '',
 		ticket: ticketFor(staged.branch) ?? '',
 	};
+
+	// The limit covers the message as committed, so the trailers appended
+	// afterwards come out of it first. They never use styleRules, so rendering
+	// them before it is filled in is safe.
+	const limit = messageChars(provider.profile, repo.rootUri);
+	const budget = limit > 0 ? limit - appendSignature('', signature(), vars).length : undefined;
+	vars.styleRules = buildStyleRules(styleOptions(staged.branch, repo.rootUri, budget));
 
 	let instruction = render(await resolvePrompt(repo.rootUri), vars);
 	if (regenerate && existing) {
@@ -178,7 +186,18 @@ async function run(
 		throw new KomitError(`${provider.destination} returned an empty message.`);
 	}
 
-	return appendSignature(message, signature(), vars);
+	if (budget === undefined) {
+		return appendSignature(message, signature(), vars);
+	}
+
+	if (budget <= 0) {
+		output().warn(`The signature alone is ${limit - budget} characters, over the ${limit}-character message limit. Keeping the subject and every trailer.`);
+	}
+	const fitted = fitMessage(message, budget);
+	if (fitted !== message) {
+		output().info(`Trimmed the generated message from ${message.length} to ${fitted.length} characters to fit the ${limit}-character limit.`);
+	}
+	return appendSignature(fitted, signature(), vars);
 }
 
 /** FR-2: never fall back to the working tree silently. */

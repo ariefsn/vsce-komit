@@ -57,7 +57,7 @@ export async function generatePr(context: vscode.ExtensionContext, rootUri: vsco
 		return;
 	}
 
-	const provider = await createProvider(profile, context.secrets, (config.get<number>('timeoutSeconds') ?? 90) * 1000);
+	const provider = await createProvider(profile, context.secrets, (config.get<number>('timeoutSeconds') ?? 90) * 1000, repo.rootUri);
 
 	const description = await vscode.window.withProgress({
 		location: vscode.ProgressLocation.Notification,
@@ -98,7 +98,7 @@ export async function generatePr(context: vscode.ExtensionContext, rootUri: vsco
 			ticket: '',
 		};
 
-		const instruction = render(await resolvePrPrompt(repo.rootUri, limits()), vars);
+		const instruction = render(await resolvePrPrompt(repo.rootUri, limits(repo.rootUri)), vars);
 		return token.isCancellationRequested ? undefined : normalize(await provider.generate(instruction, token));
 	});
 

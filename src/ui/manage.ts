@@ -1,10 +1,11 @@
 import * as vscode from 'vscode';
+import { defaultMaxOutputTokens, defaultMessageChars } from '../config';
 import { deleteProfile, getActiveProfile, getProfiles, secretKey, updateProfile } from '../providers/registry';
 import type { ProviderProfile } from '../providers/types';
 import { pickModel } from './pickers';
 import { runSetup, validateUrl } from './setup';
 
-type Action = 'rename' | 'apiKey' | 'baseUrl' | 'model' | 'activate' | 'delete';
+type Action = 'rename' | 'apiKey' | 'baseUrl' | 'model' | 'maxTokens' | 'messageChars' | 'activate' | 'delete';
 
 interface ProfileItem extends vscode.QuickPickItem {
 	profile?: ProviderProfile;
@@ -67,6 +68,20 @@ async function manageProfile(id: string, secrets: vscode.SecretStorage): Promise
 			);
 		}
 		items.push({ label: '$(symbol-misc) Change model…', description: profile.model ?? (isCli ? 'CLI default' : 'not set'), action: 'model' });
+		if (!isCli) {
+			items.push({
+				label: '$(dashboard) Change max tokens…',
+				description: profile.maxTokens !== undefined ? `${profile.maxTokens} tokens` : `default (${defaultMaxOutputTokens()})`,
+				action: 'maxTokens',
+			});
+		}
+		items.push({
+			label: '$(whole-word) Change message length…',
+			description: profile.messageChars !== undefined
+				? describeChars(profile.messageChars)
+				: `default (${describeChars(defaultMessageChars())})`,
+			action: 'messageChars',
+		});
 		if (!isActive) {
 			items.push({ label: '$(check) Make active', action: 'activate' });
 		}
@@ -152,6 +167,32 @@ async function apply(action: Action, profile: ProviderProfile, secrets: vscode.S
 			return;
 		}
 
+		case 'maxTokens': {
+			const value = await askOptionalNumber({
+				title: `Max output tokens for ${profile.label}`,
+				prompt: `Raise it for reasoning models that use their budget before answering. Leave empty to use komit.maxOutputTokens (${defaultMaxOutputTokens()}).`,
+				current: profile.maxTokens,
+				min: 64,
+			});
+			if (value !== undefined) {
+				await updateProfile(withField(profile, 'maxTokens', value));
+			}
+			return;
+		}
+
+		case 'messageChars': {
+			const value = await askOptionalNumber({
+				title: `Message length for ${profile.label}`,
+				prompt: `Most characters in the whole commit message, trailers included. 0 for no limit. Leave empty to use komit.limits.messageChars (${describeChars(defaultMessageChars())}).`,
+				current: profile.messageChars,
+				min: 0,
+			});
+			if (value !== undefined) {
+				await updateProfile(withField(profile, 'messageChars', value));
+			}
+			return;
+		}
+
 		case 'activate':
 			await vscode.workspace.getConfiguration('komit')
 				.update('activeProvider', profile.id, vscode.ConfigurationTarget.Global);
@@ -172,4 +213,49 @@ async function confirmDelete(profile: ProviderProfile): Promise<boolean> {
 		'Delete',
 	);
 	return choice === 'Delete';
+}
+
+function describeChars(value: number): string {
+	return value > 0 ? `${value} chars` : 'no limit';
+}
+
+/**
+ * Asks for a whole number that can also be cleared. Resolves to the number,
+ * to `null` when the box was left empty (meaning "unset"), or to undefined on Esc.
+ */
+async function askOptionalNumber(options: {
+	title: string;
+	prompt: string;
+	current: number | undefined;
+	min: number;
+}): Promise<number | null | undefined> {
+	const input = await vscode.window.showInputBox({
+		title: options.title,
+		prompt: options.prompt,
+		value: options.current === undefined ? '' : String(options.current),
+		ignoreFocusOut: true,
+		validateInput: value => {
+			const text = value.trim();
+			if (text === '') {
+				return undefined;
+			}
+			return /^\d+$/.test(text) && Number(text) >= options.min
+				? undefined
+				: `Enter a whole number of at least ${options.min}, or leave empty for the default`;
+		},
+	});
+	if (input === undefined) {
+		return undefined;
+	}
+	return input.trim() === '' ? null : Number(input.trim());
+}
+
+/**
+ * Sets a numeric field, or removes the key outright when `value` is null so the
+ * profile falls back to the setting again. Writing `undefined` would leave the
+ * intent unclear; dropping the key is what settings.json shows.
+ */
+function withField(profile: ProviderProfile, key: 'maxTokens' | 'messageChars', value: number | null): ProviderProfile {
+	const { [key]: _removed, ...rest } = profile;
+	return value === null ? rest : { ...rest, [key]: value };
 }

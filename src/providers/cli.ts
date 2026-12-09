@@ -59,14 +59,15 @@ export class CliProvider implements Provider {
 
 			child.on('close', code => {
 				finish(() => {
+					const details = describeRun(command, args, code, stdout, stderr);
 					if (code !== 0) {
 						const detail = stderr.trim() || `exit code ${code}`;
 						reject(/not.*(logged in|authenticated)|unauthorized|login/i.test(detail)
-							? new KomitError(`${command} is not authenticated. Run "${command}" once in a terminal to log in.`)
-							: new KomitError(`${command} failed: ${detail}`),
+							? new KomitError(`${command} is not authenticated. Run "${command}" once in a terminal to log in.`, [], details)
+							: new KomitError(`${command} failed: ${detail}`, [], details),
 						);
 					} else if (!stdout.trim()) {
-						reject(new KomitError(`${command} returned nothing.`));
+						reject(new KomitError(`${command} returned nothing.`, [], details));
 					} else {
 						resolve(stdout);
 					}
@@ -77,4 +78,30 @@ export class CliProvider implements Provider {
 			child.stdin.end(instruction);
 		});
 	}
+}
+
+const MAX_STREAM_CHARS = 10_000;
+
+function clip(text: string): string {
+	const trimmed = text.trim();
+	if (!trimmed) {
+		return '(empty)';
+	}
+	return trimmed.length > MAX_STREAM_CHARS
+		? `${trimmed.slice(0, MAX_STREAM_CHARS)}\n… [truncated, ${trimmed.length - MAX_STREAM_CHARS} more characters]`
+		: trimmed;
+}
+
+/** Command, exit code and both streams. The prompt goes in on stdin and is left out. */
+function describeRun(command: string, args: string[], code: number | null, stdout: string, stderr: string): string {
+	return [
+		`$ ${[command, ...args].join(' ')}`,
+		`Exit code: ${code ?? '(killed)'}`,
+		'',
+		'--- stderr ---',
+		clip(stderr),
+		'',
+		'--- stdout ---',
+		clip(stdout),
+	].join('\n');
 }

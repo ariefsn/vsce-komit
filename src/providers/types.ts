@@ -13,6 +13,10 @@ export interface ProviderProfile {
 	extraArgs?: string[];
 	/** openai | anthropic */
 	baseUrl?: string;
+	/** openai | anthropic: output token budget. Unset falls back to komit.maxOutputTokens. */
+	maxTokens?: number;
+	/** Cap on the whole commit message. Unset falls back to komit.limits.messageChars; 0 means no limit. */
+	messageChars?: number;
 }
 
 export interface Provider {
@@ -26,4 +30,5 @@ export interface Provider {
 export interface HttpProviderOptions {
 	apiKey: string;
 	timeoutMs: number;
+	maxTokens: number;
 }
