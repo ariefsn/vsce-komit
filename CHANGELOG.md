@@ -1,5 +1,11 @@
 # Change Log
 
+## [0.8.0]
+
+- Add **reasoning effort per provider** for OpenAI-compatible APIs. Set it in **Manage Providers → Change reasoning effort…**, or as `reasoningEffort` (`low`, `medium` or `high`) on a profile. It is sent as `reasoning_effort` only when set, so APIs that reject unknown fields keep working. Setting it to low stops reasoning models using their whole token budget before they answer
+- The commit and pull request prompts now tell the model that length limits are rough guides and not to count characters. Reasoning models were spending thousands of tokens counting letters in the subject line
+- When a model runs out of tokens before answering, the error now also suggests lowering reasoning effort, and a rejected request suggests clearing it if it is set
+
 ## [0.7.0]
 
 - Error notifications now have a **Show Details** button. It opens the new **Komit** output panel with the request line, provider, model, max tokens, HTTP status and the raw response body, so an error such as "returned an empty response" can be traced to its cause. The API key, headers and prompt are never written there

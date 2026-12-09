@@ -1,11 +1,11 @@
 import * as vscode from 'vscode';
 import { defaultMaxOutputTokens, defaultMessageChars } from '../config';
 import { deleteProfile, getActiveProfile, getProfiles, secretKey, updateProfile } from '../providers/registry';
-import type { ProviderProfile } from '../providers/types';
+import { REASONING_EFFORTS, type ProviderProfile, type ReasoningEffort } from '../providers/types';
 import { pickModel } from './pickers';
 import { runSetup, validateUrl } from './setup';
 
-type Action = 'rename' | 'apiKey' | 'baseUrl' | 'model' | 'maxTokens' | 'messageChars' | 'activate' | 'delete';
+type Action = 'rename' | 'apiKey' | 'baseUrl' | 'model' | 'maxTokens' | 'reasoningEffort' | 'messageChars' | 'activate' | 'delete';
 
 interface ProfileItem extends vscode.QuickPickItem {
 	profile?: ProviderProfile;
@@ -73,6 +73,13 @@ async function manageProfile(id: string, secrets: vscode.SecretStorage): Promise
 				label: '$(dashboard) Change max tokens…',
 				description: profile.maxTokens !== undefined ? `${profile.maxTokens} tokens` : `default (${defaultMaxOutputTokens()})`,
 				action: 'maxTokens',
+			});
+		}
+		if (profile.type === 'openai') {
+			items.push({
+				label: '$(lightbulb) Change reasoning effort…',
+				description: profile.reasoningEffort ?? 'not sent',
+				action: 'reasoningEffort',
 			});
 		}
 		items.push({
@@ -180,6 +187,14 @@ async function apply(action: Action, profile: ProviderProfile, secrets: vscode.S
 			return;
 		}
 
+		case 'reasoningEffort': {
+			const effort = await pickReasoningEffort(profile);
+			if (effort !== undefined) {
+				await updateProfile(withField(profile, 'reasoningEffort', effort));
+			}
+			return;
+		}
+
 		case 'messageChars': {
 			const value = await askOptionalNumber({
 				title: `Message length for ${profile.label}`,
@@ -213,6 +228,29 @@ async function confirmDelete(profile: ProviderProfile): Promise<boolean> {
 		'Delete',
 	);
 	return choice === 'Delete';
+}
+
+interface EffortItem extends vscode.QuickPickItem {
+	effort: ReasoningEffort | null;
+}
+
+/** Resolves to the chosen effort, to `null` for "not sent", or to undefined on Esc. */
+async function pickReasoningEffort(profile: ProviderProfile): Promise<ReasoningEffort | null | undefined> {
+	const current = profile.reasoningEffort ?? null;
+	const items: EffortItem[] = [
+		{ label: 'Not sent', detail: 'Leave it to the model\'s default. Use this if the API rejects reasoning_effort.', effort: null },
+		...REASONING_EFFORTS.map(effort => ({
+			label: effort[0].toUpperCase() + effort.slice(1),
+			detail: effort === 'low' ? 'Reasoning models think less and answer within a smaller budget.' : undefined,
+			effort,
+		})),
+	].map(item => item.effort === current ? { ...item, description: 'current' } : item);
+
+	const picked = await vscode.window.showQuickPick(items, {
+		title: `Reasoning effort for ${profile.label}`,
+		placeHolder: 'Sent as reasoning_effort to OpenAI-compatible APIs',
+	});
+	return picked?.effort;
 }
 
 function describeChars(value: number): string {
@@ -251,11 +289,20 @@ async function askOptionalNumber(options: {
 }
 
 /**
- * Sets a numeric field, or removes the key outright when `value` is null so the
+ * Sets an optional field, or removes the key outright when `value` is null so the
  * profile falls back to the setting again. Writing `undefined` would leave the
  * intent unclear; dropping the key is what settings.json shows.
  */
-function withField(profile: ProviderProfile, key: 'maxTokens' | 'messageChars', value: number | null): ProviderProfile {
-	const { [key]: _removed, ...rest } = profile;
-	return value === null ? rest : { ...rest, [key]: value };
+function withField<K extends 'maxTokens' | 'messageChars' | 'reasoningEffort'>(
+	profile: ProviderProfile,
+	key: K,
+	value: ProviderProfile[K] | null,
+): ProviderProfile {
+	const next: ProviderProfile = { ...profile };
+	if (value === null) {
+		delete next[key];
+	} else {
+		next[key] = value;
+	}
+	return next;
 }
