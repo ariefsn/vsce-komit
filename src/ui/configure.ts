@@ -51,6 +51,12 @@ const SETTINGS: Setting[] = [
 
 	{ key: 'overwriteExistingMessage', label: 'Overwrite existing message', group: 'Behaviour', type: 'boolean' },
 	{ key: 'privacyNotice', label: 'Privacy notice', group: 'Behaviour', type: 'enum', values: ['once', 'always', 'never'] },
+
+	{ key: 'panel.fileView', label: 'Changed files in the panel', group: 'Behaviour', type: 'enum', values: ['tree', 'list'] },
+
+	{ key: 'agent.commit', label: 'Commits by agents', group: 'AI agents', type: 'enum', values: ['ask', 'allow', 'never'] },
+	{ key: 'agent.createPr', label: 'Pull requests by agents', group: 'AI agents', type: 'enum', values: ['ask', 'allow', 'never'] },
+	{ key: '', label: 'Connect AI agents…', group: 'AI agents', type: 'command', command: 'komit.connectAgents' },
 ];
 
 function asRange(value: unknown): string {
@@ -156,7 +162,9 @@ async function edit(setting: Setting, target: vscode.ConfigurationTarget): Promi
 				{ title: setting.label },
 			);
 			if (picked) {
-				await config.update(setting.key, picked.label, target);
+				// These are user settings only, so a repository can never grant itself more.
+				const scope = setting.key.startsWith('agent.') ? vscode.ConfigurationTarget.Global : target;
+				await config.update(setting.key, picked.label, scope);
 			}
 			return;
 		}

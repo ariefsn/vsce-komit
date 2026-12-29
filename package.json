@@ -1,9 +1,9 @@
 {
   "name": "komit",
   "displayName": "Komit",
-  "description": "Generate commit messages and PR descriptions from your changes, using any AI provider.",
+  "description": "Generate commit messages and PR descriptions from your changes, using any AI provider. Works from its own panel, or from any AI agent.",
   "icon": "assets/icon.png",
-  "version": "0.8.0",
+  "version": "1.0.0",
   "publisher": "ariefsn",
   "license": "MIT",
   "engines": {
@@ -55,7 +55,14 @@
     "vscodium",
     "source-control",
     "pull-request",
-    "pr-description"
+    "pr-description",
+    "mcp",
+    "ai-agent",
+    "codex",
+    "claude-code",
+    "merge-request",
+    "gitlab",
+    "github"
   ],
   "extensionKind": [
     "workspace"
@@ -97,6 +104,11 @@
   "main": "./dist/extension.js",
   "contributes": {
     "commands": [
+      {
+        "command": "komit.openPanel",
+        "title": "Open Panel",
+        "category": "Komit"
+      },
       {
         "command": "komit.generate",
         "title": "Generate Commit Message",
@@ -149,6 +161,55 @@
         "command": "komit.openSettings",
         "title": "Open Settings",
         "category": "Komit"
+      },
+      {
+        "command": "komit.connectAgents",
+        "title": "Connect AI Agents",
+        "category": "Komit"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "komit",
+          "title": "Komit",
+          "icon": "media/komit.svg",
+          "when": "komit.noSecondarySidebar"
+        }
+      ],
+      "secondarySidebar": [
+        {
+          "id": "komit-secondary",
+          "title": "Komit",
+          "icon": "media/komit.svg",
+          "when": "!komit.noSecondarySidebar"
+        }
+      ]
+    },
+    "views": {
+      "komit": [
+        {
+          "type": "webview",
+          "id": "komit.panel",
+          "name": "Komit",
+          "icon": "media/komit.svg",
+          "when": "komit.noSecondarySidebar"
+        }
+      ],
+      "komit-secondary": [
+        {
+          "type": "webview",
+          "id": "komit.panelSecondary",
+          "name": "Komit",
+          "icon": "media/komit.svg",
+          "when": "!komit.noSecondarySidebar"
+        }
+      ]
+    },
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "komit.agent",
+        "label": "Komit"
       }
     ],
     "menus": {
@@ -568,6 +629,51 @@
           "type": "boolean",
           "default": false,
           "description": "Discard text already in the commit box instead of treating it as intent to refine."
+        },
+        "komit.agent.commit": {
+          "type": "string",
+          "enum": [
+            "ask",
+            "allow",
+            "never"
+          ],
+          "enumDescriptions": [
+            "Show the exact text in the editor and wait for you",
+            "Rely on the agent's own permission prompt",
+            "Agents can write messages but not commit through Komit"
+          ],
+          "default": "ask",
+          "scope": "application",
+          "markdownDescription": "What happens when an AI agent asks Komit to commit."
+        },
+        "komit.agent.createPr": {
+          "type": "string",
+          "enum": [
+            "ask",
+            "allow",
+            "never"
+          ],
+          "enumDescriptions": [
+            "Show the exact text in the editor and wait for you",
+            "Rely on the agent's own permission prompt",
+            "Agents can write descriptions but not create anything through Komit"
+          ],
+          "default": "ask",
+          "scope": "application",
+          "markdownDescription": "What happens when an AI agent asks Komit to create a pull or merge request, which pushes the branch if needed."
+        },
+        "komit.panel.fileView": {
+          "type": "string",
+          "enum": [
+            "tree",
+            "list"
+          ],
+          "enumDescriptions": [
+            "Grouped by folder, which can be collapsed",
+            "One flat list"
+          ],
+          "default": "tree",
+          "description": "How the Komit panel shows changed files."
         }
       }
     }
@@ -590,18 +696,19 @@
     "publish:ovsx": "ovsx publish komit-$npm_package_version.vsix"
   },
   "devDependencies": {
-    "@types/vscode": "^1.86.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@types/mocha": "^10.0.10",
     "@types/node": "18.x",
-    "@vscode/vsce": "^3.2.0",
-    "ovsx": "^0.10.0",
-    "typescript-eslint": "^8.61.1",
-    "eslint": "^10.5.0",
-    "esbuild": "^0.28.1",
-    "npm-run-all": "^4.1.5",
-    "typescript": "^6.0.3",
+    "@types/vscode": "^1.86.0",
     "@vscode/test-cli": "^0.0.15",
-    "@vscode/test-electron": "^3.0.0"
+    "@vscode/test-electron": "^3.0.0",
+    "@vscode/vsce": "^3.2.0",
+    "esbuild": "^0.28.1",
+    "eslint": "^10.5.0",
+    "npm-run-all": "^4.1.5",
+    "ovsx": "^0.10.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.61.1"
   },
   "resolutions": {
     "diff": "^8.0.4",

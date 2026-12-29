@@ -4,12 +4,35 @@ import * as vscode from 'vscode';
 
 export interface GitChange {
 	readonly uri: vscode.Uri;
+	/** Differs from `uri` only for a rename or copy. */
+	readonly originalUri: vscode.Uri;
+	readonly status: GitStatus;
+}
+
+/** The members of vscode.git's Status enum that Komit tells apart. */
+export enum GitStatus {
+	IndexModified = 0,
+	IndexAdded = 1,
+	IndexDeleted = 2,
+	IndexRenamed = 3,
+	IndexCopied = 4,
+	Modified = 5,
+	Deleted = 6,
+	Untracked = 7,
+	Ignored = 8,
+	IntentToAdd = 9,
+	IntentToRename = 10,
+	TypeChanged = 11,
 }
 
 export interface GitRepositoryState {
 	readonly indexChanges: GitChange[];
 	readonly workingTreeChanges: GitChange[];
-	readonly HEAD: { readonly name?: string } | undefined;
+	/** Conflicted files during a merge or rebase. */
+	readonly mergeChanges: GitChange[];
+	/** Only filled when git.untrackedChanges is "separate"; otherwise they are in workingTreeChanges. */
+	readonly untrackedChanges?: GitChange[];
+	readonly HEAD: { readonly name?: string; readonly commit?: string } | undefined;
 	readonly onDidChange: vscode.Event<void>;
 }
 
@@ -18,6 +41,11 @@ export interface GitRepository {
 	readonly inputBox: { value: string };
 	readonly state: GitRepositoryState;
 	add(paths: string[]): Promise<void>;
+	/** Unstages, despite the name: `git reset HEAD -- <paths>`. */
+	revert(paths: string[]): Promise<void>;
+	commit(message: string): Promise<void>;
+	status(): Promise<void>;
+	push(remote: string, branch: string, setUpstream: boolean): Promise<void>;
 }
 
 export interface GitAPI {
@@ -25,6 +53,8 @@ export interface GitAPI {
 	readonly repositories: GitRepository[];
 	readonly onDidOpenRepository: vscode.Event<GitRepository>;
 	readonly onDidCloseRepository: vscode.Event<GitRepository>;
+	openRepository?(root: vscode.Uri): Promise<GitRepository | null>;
+	toGitUri(uri: vscode.Uri, ref: string): vscode.Uri;
 }
 
 interface GitExtension {

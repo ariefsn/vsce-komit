@@ -19,7 +19,11 @@ export class CliProvider implements Provider {
 		const args = [...(this.profile.promptArgs ?? []), ...(this.profile.extraArgs ?? [])];
 
 		return new Promise<string>((resolve, reject) => {
-			const child = spawn(command, args, { shell: false });
+			const child = spawn(command, args, {
+				shell: false,
+				// The agent may have Komit connected as a tool. It must not use it here.
+				env: { ...process.env, KOMIT_NESTED: '1' },
+			});
 			let stdout = '';
 			let stderr = '';
 			let settled = false;

@@ -1,5 +1,18 @@
 # Change Log
 
+## [1.0.0]
+
+- Add the **Komit panel**, a tab in the right-hand side bar next to Claude Code and Codex. Stage files, generate, edit and commit without leaving it, and reach every other Komit feature from its PR, Providers and Settings tabs. It needs VS Code 1.106; older versions show it in the activity bar
+- Changed files are shown as a **tree** you can collapse, with staging per folder, or as a flat list. Switch in the panel or with `komit.panel.fileView`
+- Add support for **any AI agent**. Claude Code, Codex, Gemini CLI, Cursor and anything else that speaks MCP or can run a command can write commit messages, commit, and write and create pull requests through Komit. Set it up with **Komit: Connect AI Agents**
+- Every commit or pull request an agent asks for is **shown in the editor for you to confirm**, with the exact text. Change this with `komit.agent.commit` and `komit.agent.createPr` (`ask`, `allow` or `never`). Komit refuses if the staged changes are no longer the ones the message was written for
+- **Create the PR or MR** from the PR tab, using `gh` for GitHub and `glab` for GitLab. The branch is pushed first if needed, after the same confirmation. Without either tool you can still generate a description and copy its title and body
+- Edit every provider field in the **Providers** tab: name, base URL, API key, model, max tokens, reasoning effort and message length. API keys are still typed into the editor's own password box and stay in the OS keychain
+- The privacy notice now also appears before the first pull request description, not only before the first commit message
+- Existing commands and settings work as before
+- Not tested directly yet: Windows, Gemini CLI, and creating merge requests on a live GitLab server
+
+
 ## [0.8.0]
 
 - Add **reasoning effort per provider** for OpenAI-compatible APIs. Set it in **Manage Providers → Change reasoning effort…**, or as `reasoningEffort` (`low`, `medium` or `high`) on a profile. It is sent as `reasoning_effort` only when set, so APIs that reject unknown fields keep working. Setting it to low stops reasoning models using their whole token budget before they answer

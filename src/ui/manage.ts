@@ -1,9 +1,10 @@
 import * as vscode from 'vscode';
 import { defaultMaxOutputTokens, defaultMessageChars } from '../config';
+import { validateField, withField } from '../providers/fields';
 import { deleteProfile, getActiveProfile, getProfiles, secretKey, updateProfile } from '../providers/registry';
 import { REASONING_EFFORTS, type ProviderProfile, type ReasoningEffort } from '../providers/types';
 import { pickModel } from './pickers';
-import { runSetup, validateUrl } from './setup';
+import { runSetup } from './setup';
 
 type Action = 'rename' | 'apiKey' | 'baseUrl' | 'model' | 'maxTokens' | 'reasoningEffort' | 'messageChars' | 'activate' | 'delete';
 
@@ -90,7 +91,7 @@ async function manageProfile(id: string, secrets: vscode.SecretStorage): Promise
 			action: 'messageChars',
 		});
 		if (!isActive) {
-			items.push({ label: '$(check) Make active', action: 'activate' });
+			items.push({ label: '$(check) Activate', action: 'activate' });
 		}
 		items.push(
 			{ label: '', kind: vscode.QuickPickItemKind.Separator },
@@ -106,9 +107,7 @@ async function manageProfile(id: string, secrets: vscode.SecretStorage): Promise
 		}
 
 		if (picked.action === 'delete') {
-			if (await confirmDelete(profile)) {
-				await deleteProfile(id, secrets);
-				vscode.window.showInformationMessage(`Komit: deleted ${profile.label}.`);
+			if (await deleteWithConfirm(profile, secrets)) {
 				return;
 			}
 			continue;
@@ -125,61 +124,40 @@ async function apply(action: Action, profile: ProviderProfile, secrets: vscode.S
 				title: `Rename ${profile.label}`,
 				value: profile.label,
 				ignoreFocusOut: true,
-				validateInput: value => value.trim() ? undefined : 'Enter a name',
+				validateInput: value => validateField('label', value),
 			});
 			if (label?.trim() && label.trim() !== profile.label) {
-				await updateProfile({ ...profile, label: label.trim() });
+				await updateProfile(withField(profile, 'label', label));
 			}
 			return;
 		}
 
-		case 'apiKey': {
-			const key = await vscode.window.showInputBox({
-				title: `API key for ${profile.label}`,
-				prompt: 'Stored in the OS keychain, never in settings.json. Leave blank to remove the stored key.',
-				password: true,
-				ignoreFocusOut: true,
-			});
-			if (key === undefined) {
-				return;
-			}
-			if (key.trim()) {
-				await secrets.store(secretKey(profile.id), key.trim());
-				vscode.window.showInformationMessage(`Komit: API key for ${profile.label} updated.`);
-			} else {
-				await secrets.delete(secretKey(profile.id));
-				vscode.window.showInformationMessage(`Komit: API key for ${profile.label} removed.`);
-			}
-			return;
-		}
+		case 'apiKey':
+			return changeApiKey(profile, secrets);
 
 		case 'baseUrl': {
 			const baseUrl = await vscode.window.showInputBox({
 				title: `Base URL for ${profile.label}`,
 				value: profile.baseUrl ?? '',
 				ignoreFocusOut: true,
-				validateInput: validateUrl,
+				validateInput: value => validateField('baseUrl', value),
 			});
 			if (baseUrl?.trim()) {
-				await updateProfile({ ...profile, baseUrl: baseUrl.trim() });
+				await updateProfile(withField(profile, 'baseUrl', baseUrl));
 			}
 			return;
 		}
 
-		case 'model': {
-			const model = await pickModel(profile, secrets);
-			if (model?.trim()) {
-				await updateProfile({ ...profile, model: model.trim() });
-			}
-			return;
-		}
+		case 'model':
+			return changeModel(profile, secrets);
 
 		case 'maxTokens': {
-			const value = await askOptionalNumber({
+			const value = await vscode.window.showInputBox({
 				title: `Max output tokens for ${profile.label}`,
 				prompt: `Raise it for reasoning models that use their budget before answering. Leave empty to use komit.maxOutputTokens (${defaultMaxOutputTokens()}).`,
-				current: profile.maxTokens,
-				min: 64,
+				value: String(profile.maxTokens ?? ''),
+				ignoreFocusOut: true,
+				validateInput: input => validateField('maxTokens', input),
 			});
 			if (value !== undefined) {
 				await updateProfile(withField(profile, 'maxTokens', value));
@@ -190,17 +168,18 @@ async function apply(action: Action, profile: ProviderProfile, secrets: vscode.S
 		case 'reasoningEffort': {
 			const effort = await pickReasoningEffort(profile);
 			if (effort !== undefined) {
-				await updateProfile(withField(profile, 'reasoningEffort', effort));
+				await updateProfile(withField(profile, 'reasoningEffort', effort ?? ''));
 			}
 			return;
 		}
 
 		case 'messageChars': {
-			const value = await askOptionalNumber({
+			const value = await vscode.window.showInputBox({
 				title: `Message length for ${profile.label}`,
 				prompt: `Most characters in the whole commit message, trailers included. 0 for no limit. Leave empty to use komit.limits.messageChars (${describeChars(defaultMessageChars())}).`,
-				current: profile.messageChars,
-				min: 0,
+				value: String(profile.messageChars ?? ''),
+				ignoreFocusOut: true,
+				validateInput: input => validateField('messageChars', input),
 			});
 			if (value !== undefined) {
 				await updateProfile(withField(profile, 'messageChars', value));
@@ -209,11 +188,50 @@ async function apply(action: Action, profile: ProviderProfile, secrets: vscode.S
 		}
 
 		case 'activate':
-			await vscode.workspace.getConfiguration('komit')
-				.update('activeProvider', profile.id, vscode.ConfigurationTarget.Global);
-			vscode.window.showInformationMessage(`Komit: now using ${profile.label}.`);
-			return;
+			return activateProfile(profile);
 	}
+}
+
+/** Always a native password box, so the key never passes through a webview. */
+export async function changeApiKey(profile: ProviderProfile, secrets: vscode.SecretStorage): Promise<void> {
+	const key = await vscode.window.showInputBox({
+		title: `API key for ${profile.label}`,
+		prompt: 'Stored in the OS keychain, never in settings.json. Leave blank to remove the stored key.',
+		password: true,
+		ignoreFocusOut: true,
+	});
+	if (key === undefined) {
+		return;
+	}
+	if (key.trim()) {
+		await secrets.store(secretKey(profile.id), key.trim());
+		vscode.window.showInformationMessage(`Komit: API key for ${profile.label} updated.`);
+	} else {
+		await secrets.delete(secretKey(profile.id));
+		vscode.window.showInformationMessage(`Komit: API key for ${profile.label} removed.`);
+	}
+}
+
+export async function changeModel(profile: ProviderProfile, secrets: vscode.SecretStorage): Promise<void> {
+	const model = await pickModel(profile, secrets);
+	if (model?.trim()) {
+		await updateProfile(withField(profile, 'model', model));
+	}
+}
+
+export async function activateProfile(profile: ProviderProfile): Promise<void> {
+	await vscode.workspace.getConfiguration('komit')
+		.update('activeProvider', profile.id, vscode.ConfigurationTarget.Global);
+	vscode.window.showInformationMessage(`Komit: now using ${profile.label}.`);
+}
+
+export async function deleteWithConfirm(profile: ProviderProfile, secrets: vscode.SecretStorage): Promise<boolean> {
+	if (!await confirmDelete(profile)) {
+		return false;
+	}
+	await deleteProfile(profile.id, secrets);
+	vscode.window.showInformationMessage(`Komit: deleted ${profile.label}.`);
+	return true;
 }
 
 async function confirmDelete(profile: ProviderProfile): Promise<boolean> {
@@ -255,54 +273,4 @@ async function pickReasoningEffort(profile: ProviderProfile): Promise<ReasoningE
 
 function describeChars(value: number): string {
 	return value > 0 ? `${value} chars` : 'no limit';
-}
-
-/**
- * Asks for a whole number that can also be cleared. Resolves to the number,
- * to `null` when the box was left empty (meaning "unset"), or to undefined on Esc.
- */
-async function askOptionalNumber(options: {
-	title: string;
-	prompt: string;
-	current: number | undefined;
-	min: number;
-}): Promise<number | null | undefined> {
-	const input = await vscode.window.showInputBox({
-		title: options.title,
-		prompt: options.prompt,
-		value: options.current === undefined ? '' : String(options.current),
-		ignoreFocusOut: true,
-		validateInput: value => {
-			const text = value.trim();
-			if (text === '') {
-				return undefined;
-			}
-			return /^\d+$/.test(text) && Number(text) >= options.min
-				? undefined
-				: `Enter a whole number of at least ${options.min}, or leave empty for the default`;
-		},
-	});
-	if (input === undefined) {
-		return undefined;
-	}
-	return input.trim() === '' ? null : Number(input.trim());
-}
-
-/**
- * Sets an optional field, or removes the key outright when `value` is null so the
- * profile falls back to the setting again. Writing `undefined` would leave the
- * intent unclear; dropping the key is what settings.json shows.
- */
-function withField<K extends 'maxTokens' | 'messageChars' | 'reasoningEffort'>(
-	profile: ProviderProfile,
-	key: K,
-	value: ProviderProfile[K] | null,
-): ProviderProfile {
-	const next: ProviderProfile = { ...profile };
-	if (value === null) {
-		delete next[key];
-	} else {
-		next[key] = value;
-	}
-	return next;
 }

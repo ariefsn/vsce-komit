@@ -7,6 +7,7 @@ import {
 	saveProfile,
 	secretKey,
 } from '../providers/registry';
+import { validateUrl } from '../providers/fields';
 import type { ProviderProfile } from '../providers/types';
 import { pickModel } from './pickers';
 
@@ -93,15 +94,6 @@ export async function promptForApiKey(profile: ProviderProfile): Promise<string 
 		password: true,
 		ignoreFocusOut: true,
 	});
-}
-
-export function validateUrl(value: string): string | undefined {
-	try {
-		new URL(value.trim());
-		return undefined;
-	} catch {
-		return 'Enter a valid URL';
-	}
 }
 
 async function buildCustomProfile(): Promise<ProviderProfile | undefined> {

@@ -3,7 +3,7 @@
 [![VS Marketplace](https://img.shields.io/badge/VS_Marketplace-ariefsn.komit-0098FF?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=ariefsn.komit)
 [![Open VSX](https://img.shields.io/badge/Open_VSX-ariefsn.komit-A60EE5?logo=eclipseide&logoColor=white)](https://open-vsx.org/extension/ariefsn/komit)
 
-Commit messages and PR descriptions written from your actual changes, using whatever AI provider you already have.
+Commit messages and PR descriptions written from your actual changes, using whatever AI provider you already have. Work from a panel next to your code, or let Claude Code, Codex or any other AI agent do it through Komit, with you confirming each commit.
 
 ```text
 feat(PAP-51): add commit message generation
@@ -19,26 +19,95 @@ feat(PAP-51): add commit message generation
 - **Zero telemetry.** No analytics, no usage pings, no crash reporting.
 - **API keys live in the OS keychain** via VS Code's `SecretStorage`. You set one once and it survives restarts.
 - **Secret files are excluded by default.** `.env`, `*.pem`, `*.key`, `id_rsa` and friends never leave your machine. Exclusions only go so far, though. A password pasted into an ordinary source file still gets sent.
+- **AI agents never see your API keys.** They talk to the extension over a local socket that only your user account can open, never over the network. The `komit` command and that socket live in `~/.komit`.
+- **Komit pushes in one case only:** when you create a PR or MR from a branch the remote does not have yet. The confirmation says so first. It never force-pushes.
 
 ## Getting started
 
-1. Stage some changes.
-2. Click the Komit icon in the Source Control toolbar, just above the commit box. It is the git-commit icon, a circle on a line, and its tooltip reads **Komit: Generate Commit Message**.
+1. Run **Komit: Open Panel**. Komit opens as a tab in the right-hand side bar, next to Claude Code or Codex if you use those.
 
-   ![The Komit button in the Source Control toolbar](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/commit-button.png)
+   ![The Commit tab with a generated message](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/panel-commit.png)
 
-3. Pick a provider. Any AI CLI already on your `PATH` (`claude`, `codex`, `gemini`, `opencode`) shows up first and needs no API key, because it uses the CLI's own login. The ones you do not have sit lower in the list, under **CLI agents (not detected on PATH)**.
+2. Stage some changes with **+**, then click **Generate**.
+3. Pick a provider the first time. Any AI CLI already on your `PATH` (`claude`, `codex`, `gemini`, `opencode`) shows up first and needs no API key, because it uses the CLI's own login. The ones you do not have sit lower in the list, under **CLI agents (not detected on PATH)**.
 
    ![Choosing a provider on first run](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/select-provider-engine.png)
 
-4. The message lands in the commit box. Edit it if you want, then commit.
+4. Edit the message if you want, then click **Commit**.
 
-If the message misses the point, run **Komit: Regenerate Commit Message**. It asks again for a different take on the same changes.
+If the message misses the point, click **Regenerate** for a different take on the same changes. You can also type what the change is for before generating, and Komit works from that.
+
+Prefer the Source Control view? The Komit icon in its toolbar, a circle on a line, fills the same commit box.
+
+![The Komit button in the Source Control toolbar](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/commit-button.png)
 
 Nothing below this line is required.
 
+## The Komit panel
+
+Everything Komit does is in four tabs.
+
+| Tab | What it is for |
+| --- | --- |
+| **Commit** | Stage and unstage files or whole folders, open their diffs, generate, regenerate and commit. The message is the same one as in Source Control. |
+| **PR** | Pick the base branch, generate the title and description, copy them, or create the PR or MR. |
+| **Providers** | Add, edit, switch and delete providers. |
+| **Settings** | Connect AI agents and decide what they may do, edit the prompt and signature, and reach every other setting. |
+
+Changed files are grouped by folder. The icon next to **Staged** and **Changes** switches between that tree and a flat list, and so does `komit.panel.fileView`.
+
+With several repositories open, a picker at the top says which one you are working on and how many changes each has.
+
+The right-hand side bar needs VS Code 1.106 or newer. In older versions, Komit has its own icon in the activity bar instead.
+
+## Use Komit from any AI agent
+
+Ask your agent to commit, and it can use Komit: your provider, your prompt, your conventions, and your say before anything is committed.
+
+Run **Komit: Connect AI Agents** and tick the ones you use. Untick one to disconnect it. Komit shows what it will change before changing it.
+
+![Choosing which AI agents to connect](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/connect-agents.png)
+
+| Agent | How it connects |
+| --- | --- |
+| Claude Code, Codex, Gemini CLI | Through their own `mcp add` command, for all your projects |
+| Cursor | An entry in `~/.cursor/mcp.json` |
+| Agent modes built into the editor, such as Copilot | Nothing to do, in versions that support MCP servers from extensions |
+| Anything else (OpenCode, Cline, Windsurf, …) | **Another agent…** copies the MCP configuration, or instructions for agents that can only run commands |
+
+Start a new agent session afterwards, and keep the repository open in the editor: the agent talks to Komit there.
+
+### You confirm every commit
+
+When an agent wants to commit, the editor shows you the exact message first.
+
+![Confirming a commit an agent asked for](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/agent-commit-confirm.png)
+
+This works the same for every agent, even one that is set to approve its own actions. If the staged files change after the message was written, Komit refuses to commit. To change what agents may do, set `komit.agent.commit` and `komit.agent.createPr`:
+
+- `ask` shows the text and waits for you. This is the default.
+- `allow` relies on the agent's own permission prompt.
+- `never` lets agents write text, but not commit or create anything.
+
+These are user settings, so a repository cannot change them.
+
+### Tools and commands
+
+| MCP tool | Shell command | What it does |
+| --- | --- | --- |
+| `komit_generate_commit` | `komit message` | Writes a message for the staged changes |
+| `komit_commit` | `komit commit` | Commits them |
+| `komit_generate_pr` | `komit pr` | Writes a PR title and description |
+| `komit_create_pr` | `komit pr create` | Creates the PR or MR |
+
+The command is at `~/.komit/bin/komit` (`komit.cmd` on Windows). It needs no Node.js of its own. Run it with `--help` for the options, or add the folder to your `PATH` to use it yourself.
+
 ## Commands
 
+- Komit: Open Panel
+  > Everything below, in one place.
+- Komit: Connect AI Agents
+  > Let Claude Code, Codex, Cursor and others use Komit.
 - Komit: Generate Commit Message
   > Write a message from the staged changes. This is what the toolbar button runs.
 - Komit: Regenerate Commit Message
@@ -74,7 +143,11 @@ Those are the profiles that ship ready to use. The `openai` class takes any base
 
 Keep as many as you like and switch in one command. A cheap fast model for routine commits, something stronger when it matters.
 
-To fix a mistyped or rotated API key, rename a provider, point it at a different base URL, or remove it, use **Komit: Manage Providers**. Renaming keeps the stored key. Deleting a provider also removes its key from the OS keychain.
+To fix a mistyped or rotated API key, rename a provider, point it at a different base URL, or remove it, open the **Providers** tab, or run **Komit: Manage Providers**. Renaming keeps the stored key. Deleting a provider also removes its key from the OS keychain.
+
+![The Providers tab with one provider open](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/panel-providers.png)
+
+**Komit: Select Provider** switches without opening the panel:
 
 ![Switching the active provider](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/select-provider.png)
 
@@ -84,7 +157,24 @@ Defaults aim at the cheapest model that still writes something good. Change it w
 
 If an endpoint has no model catalogue, the picker quietly falls back to typing the name yourself.
 
-## PR descriptions
+## Pull requests
+
+### Create a PR or MR
+
+The **PR** tab writes the title and description, and can create the request for you: a pull request on GitHub, a merge request on GitLab.
+
+![The PR tab with a generated description](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/panel-pr.png)
+
+Creating uses the official command-line tools, so install the one for your host and log in once:
+
+- GitHub: [`gh`](https://cli.github.com), then `gh auth login`
+- GitLab: [`glab`](https://docs.gitlab.com/cli/), then `glab auth login`
+
+Self-hosted servers work too, as long as `gh` or `glab` is logged in to them. If the branch is not on the remote yet, Komit pushes it as part of the same confirmation. If the branch already has an open request, you get its link instead of a second one. Creating a request from a fork is not supported yet.
+
+**Without `gh` or `glab`, descriptions still work.** Use **Copy title** and **Copy description**, and paste them into the web form of any host.
+
+### Descriptions from the Command Palette
 
 **Komit: Generate PR Description** writes the title and body for a whole branch, opens it in a Markdown editor and copies it to the clipboard, so it works with the GitHub web UI, the `gh` CLI, or anything else.
 
@@ -119,7 +209,7 @@ If your repository has a `.github/pull_request_template.md`, that structure gets
 
 Three routes, all equivalent:
 
-- **Komit: Configure** puts every setting in one list, with a scope switch at the top for user against workspace.
+- **Komit: Configure**, also in the panel's **Settings** tab, puts every setting in one list, with a scope switch at the top for user against workspace.
 - **Settings UI**, searching for "Komit".
 - **`settings.json`** directly.
 
@@ -219,6 +309,13 @@ Set `komit.conventionalCommits` to `false`. Messages then follow the style of yo
   "komit.overwriteExistingMessage": false, // false means refine what you typed
   "komit.privacyNotice": "once",           // once | always | never
 
+  // Panel
+  "komit.panel.fileView": "tree",           // tree | list
+
+  // AI agents, user settings only
+  "komit.agent.commit": "ask",             // ask | allow | never
+  "komit.agent.createPr": "ask",           // ask | allow | never
+
   // Providers, set through the commands rather than by hand
   "komit.providers": [],
   "komit.activeProvider": ""
@@ -236,7 +333,13 @@ No. It sits in your OS keychain and survives restarts. You will re-enter it on a
 That is deliberate. Stage something first.
 
 **Does it work in an untrusted workspace?**
-Yes, with limits. Hosted and local API providers keep working from your user-level settings. Workspace settings and repo-local instruction files get ignored, and CLI providers are refused, because either would let a repository decide what runs on your machine. Trust the folder to enable them.
+Yes, with limits. Hosted and local API providers keep working from your user-level settings. Workspace settings and repo-local instruction files get ignored, and CLI providers are refused, because either would let a repository decide what runs on your machine. AI agents cannot reach Komit there either. Trust the folder to enable them.
+
+**My agent says no editor window has the repository open.**
+Open the repository in the editor, with Komit installed and the folder trusted. After installing or updating Komit, reload windows that were already open.
+
+**Why is the agent's "Co-Authored-By" line missing from the commit?**
+Trailers come only from `komit.signature`, so agents cannot add their own. Put the line there if you want it.
 
 ## License
 

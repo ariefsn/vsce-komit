@@ -1,5 +1,7 @@
 const esbuild = require("esbuild");
 
+const { version } = require('./package.json');
+
 const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
 
@@ -27,9 +29,11 @@ const esbuildProblemMatcherPlugin = {
 
 async function main() {
 	const ctx = await esbuild.context({
-		entryPoints: [
-			'src/extension.ts'
-		],
+		// agent.js is the `komit` command. It runs outside the editor, on its own.
+		entryPoints: {
+			extension: 'src/extension.ts',
+			agent: 'src/agent/cli.ts',
+		},
 		bundle: true,
 		format: 'cjs',
 		minify: production,
@@ -37,7 +41,8 @@ async function main() {
 		sourcesContent: false,
 		platform: 'node',
 		target: 'node18',
-		outfile: 'dist/extension.js',
+		outdir: 'dist',
+		define: { KOMIT_VERSION: JSON.stringify(version) },
 		external: ['vscode'],
 		logLevel: 'silent',
 		plugins: [

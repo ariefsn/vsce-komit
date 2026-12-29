@@ -47,3 +47,26 @@ export function stripAttribution(text: string): string {
 	// A dropped footer leaves the blank line that separated it behind.
 	return out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd();
 }
+
+/**
+ * For text an agent has edited: drops the credits it added, but keeps the
+ * trailers Komit itself put in the original.
+ */
+export function keepOwnAttribution(edited: string, original: string): string {
+	const own = new Set(original.split('\n').map(l => l.trim()).filter(isAttribution));
+	const lines = edited.replace(/\r\n/g, '\n').split('\n');
+	const kept = new Map<string, string>();
+	// Swapped for something stripAttribution ignores, so both share its rules.
+	const masked = lines.map((line, i) => {
+		if (!own.has(line.trim())) {
+			return line;
+		}
+		const mark = `\u0000${i}\u0000`;
+		kept.set(mark, line);
+		return mark;
+	});
+	return stripAttribution(masked.join('\n'))
+		.split('\n')
+		.map(line => kept.get(line) ?? line)
+		.join('\n');
+}
