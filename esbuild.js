@@ -28,33 +28,46 @@ const esbuildProblemMatcherPlugin = {
 };
 
 async function main() {
-	const ctx = await esbuild.context({
-		// agent.js is the `komit` command. It runs outside the editor, on its own.
-		entryPoints: {
-			extension: 'src/extension.ts',
-			agent: 'src/agent/cli.ts',
-		},
+	const common = {
 		bundle: true,
-		format: 'cjs',
 		minify: production,
 		sourcemap: !production,
 		sourcesContent: false,
-		platform: 'node',
-		target: 'node18',
-		outdir: 'dist',
-		define: { KOMIT_VERSION: JSON.stringify(version) },
-		external: ['vscode'],
 		logLevel: 'silent',
+		outdir: 'dist',
 		plugins: [
 			/* add to the end of plugins array */
 			esbuildProblemMatcherPlugin,
 		],
-	});
+	};
+	const contexts = await Promise.all([
+		esbuild.context({
+			...common,
+			// agent.js is the `komit` command. It runs outside the editor, on its own.
+			entryPoints: {
+				extension: 'src/extension.ts',
+				agent: 'src/cli/index.ts',
+			},
+			format: 'cjs',
+			platform: 'node',
+			target: 'node18',
+			define: { KOMIT_VERSION: JSON.stringify(version) },
+			external: ['vscode'],
+		}),
+		esbuild.context({
+			...common,
+			entryPoints: { webview: 'src/webview/main.ts' },
+			format: 'iife',
+			platform: 'browser',
+			// RSCode and other editors draw the panel with WebKit instead of Chromium.
+			target: ['chrome114', 'safari16'],
+		}),
+	]);
 	if (watch) {
-		await ctx.watch();
+		await Promise.all(contexts.map(ctx => ctx.watch()));
 	} else {
-		await ctx.rebuild();
-		await ctx.dispose();
+		await Promise.all(contexts.map(ctx => ctx.rebuild()));
+		await Promise.all(contexts.map(ctx => ctx.dispose()));
 	}
 }
 

@@ -3,9 +3,10 @@ import { chmodSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } 
 import { createServer, type Server, type Socket } from 'node:net';
 import { basename, join } from 'node:path';
 import * as vscode from 'vscode';
-import { KomitError, output } from '../errors';
+import { KomitError, output } from '../core/errors';
+import { realPath } from '../core/paths';
 import { readEndpoints } from './client';
-import { realPath, runDir, type Endpoint, type Method, type Params, type Request, type Response, type Result } from './protocol';
+import { type Endpoint, type Method, type Params, type Request, type Response, type Result, runDir } from './protocol';
 
 export type Handler = (method: Method, params: Params, token: vscode.CancellationToken) => Promise<Result>;
 

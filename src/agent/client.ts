@@ -1,16 +1,16 @@
 import { readdirSync, readFileSync, unlinkSync } from 'node:fs';
 import { connect } from 'node:net';
 import { join } from 'node:path';
+import { realPath } from '../core/paths';
 import {
 	chooseEndpoint,
-	endpointOfDraft,
-	realPath,
-	runDir,
 	type Endpoint,
+	endpointOfDraft,
 	type Method,
 	type Params,
 	type Response,
 	type Result,
+	runDir,
 } from './protocol';
 
 export function readEndpoints(home: string): Endpoint[] {

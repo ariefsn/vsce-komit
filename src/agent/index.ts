@@ -1,10 +1,10 @@
 import * as vscode from 'vscode';
-import { output } from '../errors';
+import { output } from '../core/errors';
+import { komitHome } from '../core/paths';
 import type { GitAPI } from '../git/api';
 import { Bridge } from './bridge';
-import { registerWithEditor } from './connect';
+import { registerWithEditor } from './connect/editor';
 import { installLauncher } from './launcher';
-import { komitHome } from './protocol';
 import { AgentService } from './service';
 
 /** Makes this window reachable for agents. Never blocks the rest of Komit when it fails. */

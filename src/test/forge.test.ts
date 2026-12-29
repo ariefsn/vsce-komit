@@ -1,5 +1,8 @@
 import * as assert from 'assert';
-import { baseOnRemote, createArgs, parseOpenPr, parseRemoteUrl, type PrPlan } from '../forge';
+import { createArgs } from '../forge/create';
+import { baseOnRemote, parseOpenPr } from '../forge/plan';
+import { parseRemoteUrl } from '../forge/remote-url';
+import type { PrPlan } from '../forge/types';
 
 suite('forge', () => {
 	test('reads every common remote form', () => {

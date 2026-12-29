@@ -1,6 +1,5 @@
-import { realpathSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join, sep } from 'node:path';
+import { join } from 'node:path';
+import { contains } from '../core/paths';
 
 /**
  * What the extension and the `komit` command say to each other: one JSON object
@@ -62,24 +61,8 @@ export interface Endpoint {
 	focusedAt: number;
 }
 
-export function komitHome(): string {
-	return process.env.KOMIT_HOME || join(homedir(), '.komit');
-}
-
 export function runDir(home: string): string {
 	return join(home, 'run');
-}
-
-export function realPath(path: string): string {
-	try {
-		return realpathSync.native(path);
-	} catch {
-		return path;
-	}
-}
-
-export function contains(root: string, path: string): boolean {
-	return path === root || path.startsWith(root.endsWith(sep) ? root : root + sep);
 }
 
 /** The window whose folder most closely encloses the path, then the one used last. */

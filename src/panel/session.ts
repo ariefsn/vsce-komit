@@ -1,0 +1,54 @@
+import type * as vscode from 'vscode';
+import { KomitError } from '../core/errors';
+import type { GitAPI, GitRepository } from '../git/api';
+import { resolveRepository } from '../git/repositories';
+import type { GlobalMessage, MessageOf, RepoMessage } from './messages';
+import { PrStore } from './pr-store';
+
+/** What the panel is showing and doing. Shared by the state builder and the handlers. */
+export class Session {
+	root: string | undefined;
+	tab = 'commit';
+	seq = 0;
+	/** The commit box as last shown, to notice edits made elsewhere. */
+	lastMessage = '';
+	committing = false;
+	readonly pr: PrStore;
+
+	constructor(
+		readonly context: vscode.ExtensionContext,
+		readonly api: GitAPI | undefined,
+		/** Asks for a redraw. */
+		readonly update: () => void,
+	) {
+		this.pr = new PrStore(context, api, update);
+	}
+
+	repo(): GitRepository | undefined {
+		if (!this.api) {
+			return undefined;
+		}
+		return this.api.repositories.find(r => r.rootUri.toString() === this.root)
+			?? resolveRepository(this.api, undefined);
+	}
+
+	requireRepo(root: string | undefined): GitRepository {
+		// The message names the repository it was sent for, so a click cannot land
+		// on another one that became current in the meantime.
+		const repo = this.api?.repositories.find(r => r.rootUri.toString() === root);
+		if (!repo) {
+			throw new KomitError('That repository is no longer open.');
+		}
+		return repo;
+	}
+}
+
+type Result = void | Thenable<unknown>;
+
+export type GlobalHandlers = {
+	[T in GlobalMessage['type']]?: (session: Session, message: MessageOf<T>) => Result;
+};
+
+export type RepoHandlers = {
+	[T in RepoMessage['type']]?: (session: Session, repo: GitRepository, message: MessageOf<T>) => Result;
+};

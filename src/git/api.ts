@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { KomitError } from '../core/errors';
 
 /** Minimal shape of the built-in Git extension API (vscode.git), typed locally to avoid a dependency. */
 
@@ -71,4 +72,12 @@ export async function getGitAPI(): Promise<GitAPI | undefined> {
 
 	const exports = extension.isActive ? extension.exports : await extension.activate();
 	return exports.enabled ? exports.getAPI(1) : undefined;
+}
+
+export async function requireGitAPI(): Promise<GitAPI> {
+	const api = await getGitAPI();
+	if (!api) {
+		throw new KomitError('The built-in Git extension is not available.');
+	}
+	return api;
 }

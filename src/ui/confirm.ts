@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
-import type { PrPlan } from '../forge';
-import { joinPr } from '../pr';
+import type { PrPlan } from '../forge/types';
+import { joinPr } from '../generate/pr';
 
 const SHOW_ALL = 'Show Full Text';
 

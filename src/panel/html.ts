@@ -1,0 +1,22 @@
+import { randomBytes } from 'node:crypto';
+import * as vscode from 'vscode';
+
+/** The page around the panel. It may load its own script and stylesheet, and nothing else. */
+export function panelHtml(webview: vscode.Webview, assets: vscode.Uri): string {
+	const nonce = randomBytes(16).toString('hex');
+	const uri = (name: string) => webview.asWebviewUri(vscode.Uri.joinPath(assets, name)).toString();
+	return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="${uri('webview.css')}">
+<title>Komit</title>
+</head>
+<body>
+<div id="app"></div>
+<script nonce="${nonce}" src="${uri('webview.js')}"></script>
+</body>
+</html>`;
+}

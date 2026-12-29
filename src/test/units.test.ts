@@ -1,12 +1,14 @@
 import * as assert from 'assert';
-import { mergeServers, withCodexTimeout } from '../agent/connect';
+import { withCodexTimeout } from '../agent/connect/codex';
+import { mergeServers } from '../agent/connect/files';
 import { launcherScript } from '../agent/launcher';
-import { chooseEndpoint, contains, endpointOfDraft, type Endpoint } from '../agent/protocol';
-import { keepOwnAttribution } from '../attribution';
-import { splitPr } from '../pr';
+import { chooseEndpoint, type Endpoint, endpointOfDraft } from '../agent/protocol';
+import { contains } from '../core/paths';
+import { keepOwnAttribution } from '../generate/attribution';
+import { splitPr } from '../generate/pr';
+import { buildTree } from '../panel/tree';
 import { fieldsFor, validateField, withField } from '../providers/fields';
 import type { ProviderProfile } from '../providers/types';
-import { buildTree } from '../ui/tree';
 
 const endpoint = (id: string, roots: string[], focusedAt = 0): Endpoint =>
 	({ id, roots, focusedAt, pid: 1, socket: '', token: '' });

@@ -1,13 +1,7 @@
 import * as vscode from 'vscode';
-import {
-	CLI_PRESETS,
-	HOSTED_PRESETS,
-	detectCliPresets,
-	getProfiles,
-	saveProfile,
-	secretKey,
-} from '../providers/registry';
 import { validateUrl } from '../providers/fields';
+import { CLI_PRESETS, detectCliPresets, HOSTED_PRESETS } from '../providers/presets';
+import { getProfiles, saveProfile, secretKey } from '../providers/profiles';
 import type { ProviderProfile } from '../providers/types';
 import { pickModel } from './pickers';
 

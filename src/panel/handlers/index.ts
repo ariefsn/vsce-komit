@@ -1,0 +1,33 @@
+import type { GitRepository } from '../../git/api';
+import type { Envelope } from '../messages';
+import type { GlobalHandlers, RepoHandlers, Session } from '../session';
+import { commitHandlers } from './commit';
+import { generalHandlers } from './general';
+import { prHandlers } from './pr';
+import { providerHandlers } from './providers';
+
+const globalHandlers: GlobalHandlers = { ...generalHandlers, ...providerHandlers };
+const repoHandlers: RepoHandlers = { ...commitHandlers, ...prHandlers };
+
+type AnyGlobal = (session: Session, message: Envelope) => unknown;
+type AnyRepo = (session: Session, repo: GitRepository, message: Envelope) => unknown;
+
+const own = (handlers: object, type: string): unknown =>
+	Object.hasOwn(handlers, type) ? (handlers as Record<string, unknown>)[type] : undefined;
+
+/** Routes a message to its handler. An unknown type does nothing. */
+export async function dispatch(session: Session, message: Envelope): Promise<void> {
+	if (typeof message.seq === 'number') {
+		session.seq = message.seq;
+	}
+
+	const global = own(globalHandlers, message.type) as AnyGlobal | undefined;
+	if (global) {
+		await global(session, message);
+		return;
+	}
+	const forRepo = own(repoHandlers, message.type) as AnyRepo | undefined;
+	if (forRepo) {
+		await forRepo(session, session.requireRepo(message.root), message);
+	}
+}

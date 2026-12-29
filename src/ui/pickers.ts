@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
-import { createProvider, getProfiles, updateProfile } from '../providers/registry';
+import { createProvider } from '../providers/create';
+import { getProfiles, updateProfile } from '../providers/profiles';
 import type { ProviderProfile } from '../providers/types';
 
 interface ProfileItem extends vscode.QuickPickItem {

@@ -1,6 +1,5 @@
 import * as assert from 'assert';
-
-import { isAttribution, stripAttribution } from '../attribution';
+import { isAttribution, stripAttribution } from '../generate/attribution';
 
 const FENCE = '```';
 const GENERATED = '🤖 Generated with [Claude Code](https://claude.com/claude-code)';

@@ -1,4 +1,4 @@
-import { REASONING_EFFORTS, type ProviderProfile, type ProviderType, type ReasoningEffort } from './types';
+import { type ProviderProfile, type ProviderType, REASONING_EFFORTS, type ReasoningEffort } from './types';
 
 /** Fields a user can edit as plain values. The API key is not one: it only lives in SecretStorage. */
 export type ProfileField = 'label' | 'model' | 'baseUrl' | 'maxTokens' | 'reasoningEffort' | 'messageChars';

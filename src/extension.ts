@@ -1,20 +1,18 @@
 import * as vscode from 'vscode';
 import { startAgentSupport } from './agent';
-import { connectAgents } from './agent/connect';
-import { generate } from './commit';
-import { initErrorOutput, showError } from './errors';
-import { getGitAPI, type GitAPI, type GitRepository } from './git/api';
-import { hasStagedChanges, resolveRepository } from './git/repository';
-import { generatePr } from './pr';
-import { getActiveProfile } from './providers/registry';
+import { initErrorOutput, showError } from './core/errors';
+import { getGitAPI, type GitAPI } from './git/api';
+import { resolveRepository } from './git/repositories';
+import { Panel, PANEL_VIEW, PANEL_VIEW_SECONDARY } from './panel/provider';
 import { configure } from './ui/configure';
-import { activateProfile, manageProviders } from './ui/manage';
-import { Panel, PANEL_VIEW, PANEL_VIEW_SECONDARY } from './ui/panel';
-import { pickModel, pickProvider, setModel } from './ui/pickers';
-import { editPrompt, editSignature } from './ui/prompt-editor';
-import { runSetup } from './ui/setup';
-
-const STAGED_CONTEXT_KEY = 'komit.hasStagedChanges';
+import { connectAgents } from './ui/connect-agents';
+import { generate } from './ui/generate-commit';
+import { generatePr } from './ui/generate-pr';
+import { manageProviders } from './ui/manage';
+import { editPrompt } from './ui/prompt-editor';
+import { selectModel, selectProvider } from './ui/select';
+import { editSignature } from './ui/signature-editor';
+import { watchStagedChanges } from './ui/staged-context';
 
 let gitPath: string | undefined;
 let gitApi: GitAPI | undefined;
@@ -76,69 +74,3 @@ function hasSecondarySidebar(): boolean {
 }
 
 export function deactivate() { }
-
-async function selectProvider(context: vscode.ExtensionContext): Promise<void> {
-	const active = getActiveProfile();
-	const picked = await pickProvider(active?.id);
-	if (!picked) {
-		return;
-	}
-
-	if (picked === 'add-new') {
-		await runSetup(context.secrets);
-		return;
-	}
-
-	if (picked === 'manage') {
-		await manageProviders(context.secrets);
-		return;
-	}
-
-	await activateProfile(picked);
-}
-
-async function selectModel(context: vscode.ExtensionContext): Promise<void> {
-	const profile = getActiveProfile() ?? await runSetup(context.secrets);
-	if (!profile) {
-		return;
-	}
-
-	const model = await pickModel(profile, context.secrets);
-	if (model) {
-		await setModel(profile, model);
-		vscode.window.showInformationMessage(`Komit: ${profile.label} now uses ${model}.`);
-	}
-}
-
-/**
- * Drives the enablement context key. Keys are window-global with no per-input-box
- * scoping, so this is true when ANY repository has staged changes; FR-2's
- * confirmation is the per-repository backstop.
- */
-function watchStagedChanges(api: GitAPI, subscriptions: vscode.Disposable[]): void {
-	const perRepo = new Map<string, vscode.Disposable>();
-
-	const refresh = () => {
-		const anyStaged = api.repositories.some(hasStagedChanges);
-		vscode.commands.executeCommand('setContext', STAGED_CONTEXT_KEY, anyStaged);
-	};
-
-	const attach = (repo: GitRepository) => {
-		perRepo.get(repo.rootUri.toString())?.dispose();
-		perRepo.set(repo.rootUri.toString(), repo.state.onDidChange(refresh));
-		refresh();
-	};
-
-	api.repositories.forEach(attach);
-	subscriptions.push(
-		api.onDidOpenRepository(attach),
-		api.onDidCloseRepository(repo => {
-			perRepo.get(repo.rootUri.toString())?.dispose();
-			perRepo.delete(repo.rootUri.toString());
-			refresh();
-		}),
-		new vscode.Disposable(() => perRepo.forEach(d => d.dispose())),
-	);
-
-	refresh();
-}

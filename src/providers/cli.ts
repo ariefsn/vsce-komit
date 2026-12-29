@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import * as vscode from 'vscode';
-import { KomitError } from '../errors';
+import { KomitError } from '../core/errors';
 import type { Provider, ProviderProfile } from './types';
 
 export class CliProvider implements Provider {

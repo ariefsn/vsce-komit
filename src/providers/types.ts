@@ -1,4 +1,4 @@
-import type * as vscode from 'vscode';
+import * as vscode from 'vscode';
 
 export type ProviderType = 'cli' | 'openai' | 'anthropic';
 
