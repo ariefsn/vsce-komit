@@ -54,7 +54,7 @@ Everything Komit does is in four tabs.
 | **Providers** | Add, edit, switch and delete providers. |
 | **Settings** | Connect AI agents and decide what they may do, edit the prompt and signature, and reach every other setting. |
 
-Changed files are grouped by folder. The icon next to **Staged** and **Changes** switches between that tree and a flat list, and so does `komit.panel.fileView`.
+Changed files are grouped by folder. The icon next to **Staged** and **Changes** switches between that tree and a flat list, and so does `komit.panel.fileView`. The arrows beside it collapse or expand every folder at once.
 
 With several repositories open, a picker at the top says which one you are working on and how many changes each has.
 

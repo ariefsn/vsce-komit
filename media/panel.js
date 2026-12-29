@@ -204,16 +204,35 @@
 	/** Shows what clicking gives: the list icon while the tree is up, and the other way round. */
 	function viewButton(group) {
 		const next = state.commit.view === 'tree' ? 'list' : 'tree';
+		return iconButton(`view-${group}`, `View as ${next}`,
+			next === 'list' ? 'M2 4h12M2 8h12M2 12h12' : 'M2 3h7M5 8h9M5 13h9M2.500 3v10H5M2.500 8H5',
+			() => act({ type: 'fileView', value: next }));
+	}
+
+	/** One button for both: it collapses while anything is open, and expands once nothing is. */
+	function foldButton(group, base, tree) {
+		const keys = folderPaths(tree).map(path => base + path);
+		// With the top level closed nothing shows as open, whatever is inside.
+		const anyOpen = tree.folders.some(f => isOpen(base + f.path));
+		return iconButton(`fold-${group}`, anyOpen ? 'Collapse all' : 'Expand all',
+			anyOpen ? 'M4 2l4 4 4-4M4 14l4-4 4 4' : 'M4 6l4-4 4 4M4 10l4 4 4-4',
+			() => {
+				keys.forEach(key => anyOpen ? collapsed.add(key) : collapsed.delete(key));
+				remember();
+				render();
+			});
+	}
+
+	const folderPaths = node => node.folders.flatMap(f => [f.path, ...folderPaths(f)]);
+
+	function iconButton(id, label, drawing, onclick) {
 		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 		const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
 		svg.setAttribute('viewBox', '0 0 16 16');
 		svg.setAttribute('aria-hidden', 'true');
-		path.setAttribute('d', next === 'list' ? 'M2 4h12M2 8h12M2 12h12' : 'M2 3h7M5 8h9M5 13h9M2.500 3v10H5M2.500 8H5');
+		path.setAttribute('d', drawing);
 		svg.append(path);
-		const button = h('button', {
-			type: 'button', class: 'icon', id: `view-${group}`, title: `View as ${next}`, 'aria-label': `View as ${next}`,
-			onclick: () => act({ type: 'fileView', value: next }),
-		});
+		const button = h('button', { type: 'button', class: 'icon', id, title: label, 'aria-label': label, onclick });
 		button.append(svg);
 		return button;
 	}
@@ -263,6 +282,7 @@
 				h('h2', { class: 'grow' }, h('button', {
 					type: 'button', class: 'toggle', id: base, 'aria-expanded': String(open), onclick: () => toggle(base),
 				}, chevron(open), title, h('span', { class: 'badge' }, String(total)))),
+				open && tree?.folders.length > 0 && foldButton(group, base, tree),
 				total > 0 && open && viewButton(group),
 				total > 0 && button(`${verb} all`, { type }, { class: 'link' })),
 			open && (total === 0
