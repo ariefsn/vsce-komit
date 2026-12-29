@@ -1,4 +1,5 @@
-import { busyLine, providerLine, repoBar, unavailable } from '../components/common';
+import { busyLine, repoBar, unavailable } from '../components/common';
+import { providerLine } from '../components/provider-line';
 import { button, h, select } from '../dom';
 import { act, later, send, store, type PrState, type State } from '../store';
 
@@ -27,7 +28,7 @@ export function prView(state: State) {
 		...textFields(state.root, p, busy),
 		...createSection(state.root, p, busy),
 		p.url && h('p', { class: 'note' }, button(p.url, { type: 'openUrl' }, { class: 'link wrap' })),
-		providerLine(state),
+		providerLine(state, busy),
 	].filter(child => child !== '');
 }
 

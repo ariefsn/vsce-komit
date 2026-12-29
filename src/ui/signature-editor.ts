@@ -42,7 +42,7 @@ export async function editSignature(gitPath: string | undefined, repoRoot: vscod
 	}
 }
 
-async function coauthorSeed(gitPath: string | undefined, repoRoot: vscode.Uri | undefined): Promise<string> {
+export async function coauthorSeed(gitPath: string | undefined, repoRoot: vscode.Uri | undefined): Promise<string> {
 	if (!gitPath || !repoRoot) {
 		return 'Co-authored-by: ';
 	}

@@ -1,23 +1,14 @@
 import * as vscode from 'vscode';
-import { AGENTS } from '../agent/connect/agents';
+import { type AgentStatus, findAgents } from '../agent/connect/agents';
 import { agentInstructions } from '../agent/connect/instructions';
-import { type Agent, launcher, NAME, standardEntry } from '../agent/connect/types';
+import { launcher, NAME, standardEntry } from '../agent/connect/types';
 import { KomitError } from '../core/errors';
 
-interface AgentItem extends vscode.QuickPickItem {
-	agent?: Agent;
-	found?: string;
-	connected?: boolean;
-}
+interface AgentItem extends vscode.QuickPickItem, Partial<AgentStatus> { }
 
 /** Tick to connect, untick to disconnect. Nothing is written before the summary is accepted. */
 export async function connectAgents(): Promise<void> {
-	const agents = await Promise.all(AGENTS.map(async agent => {
-		const found = await agent.find();
-		return { agent, found, connected: found ? await agent.connected() : false };
-	}));
-
-	const items: AgentItem[] = agents.filter(a => a.found).map(a => ({
+	const items: AgentItem[] = (await findAgents()).map(a => ({
 		label: a.agent.label,
 		description: a.connected ? 'connected' : undefined,
 		picked: a.connected,
@@ -40,16 +31,17 @@ export async function connectAgents(): Promise<void> {
 
 	const changes = items.filter(i => i.agent && picked.includes(i) !== i.connected);
 	if (changes.length) {
-		await applyChanges(changes);
+		await applyChanges(changes as AgentStatus[]);
 	}
 	if (picked.some(i => !i.agent)) {
 		await copySetup();
 	}
 }
 
-async function applyChanges(changes: AgentItem[]): Promise<void> {
+/** Connects what is not connected and the other way round, after showing exactly what that does. */
+export async function applyChanges(changes: AgentStatus[]): Promise<void> {
 	const lines = changes.map(({ agent, found, connected }) =>
-		`${connected ? 'Disconnect' : 'Connect'} ${agent!.label}\n${agent!.describe(found!, !connected)}`);
+		`${connected ? 'Disconnect' : 'Connect'} ${agent.label}\n${agent.describe(found, !connected)}`);
 	const accept = 'Apply';
 	const choice = await vscode.window.showWarningMessage(
 		'Change the settings of these agents?',
@@ -65,10 +57,10 @@ async function applyChanges(changes: AgentItem[]): Promise<void> {
 	const details: string[] = [];
 	for (const { agent, found, connected } of changes) {
 		try {
-			await (connected ? agent!.disconnect(found!) : agent!.connect(found!));
-			done.push(`${agent!.label} ${connected ? 'disconnected' : 'connected'}`);
+			await (connected ? agent.disconnect(found) : agent.connect(found));
+			done.push(`${agent.label} ${connected ? 'disconnected' : 'connected'}`);
 		} catch (error) {
-			failed.push(`${agent!.label}: ${(error as Error).message}`);
+			failed.push(`${agent.label}: ${(error as Error).message}`);
 			details.push((error as KomitError).details ?? '');
 		}
 	}
@@ -89,8 +81,12 @@ async function copySetup(): Promise<void> {
 		return;
 	}
 
-	await vscode.env.clipboard.writeText(picked.id === 'mcp'
+	await copyAgentSetup(picked.id as 'mcp' | 'cli');
+}
+
+export async function copyAgentSetup(kind: 'mcp' | 'cli'): Promise<void> {
+	await vscode.env.clipboard.writeText(kind === 'mcp'
 		? JSON.stringify({ mcpServers: { [NAME]: standardEntry(launcher()) } }, null, 2)
 		: agentInstructions(launcher()));
-	vscode.window.showInformationMessage(`Komit: ${picked.label} copied.`);
+	vscode.window.showInformationMessage(`Komit: ${kind === 'mcp' ? 'MCP configuration' : 'Command-line instructions'} copied.`);
 }

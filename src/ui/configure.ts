@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { asRange, describe, type Setting, SETTINGS } from './settings-table';
+import { asRange, describe, type Setting, SETTINGS } from '../core/settings-table';
 
 interface Item extends vscode.QuickPickItem {
 	setting?: Setting;

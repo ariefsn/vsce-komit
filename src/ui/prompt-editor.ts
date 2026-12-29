@@ -51,6 +51,11 @@ export async function editPrompt(repoRoot: vscode.Uri | undefined): Promise<void
 	}
 }
 
+/** Opens the repository's own prompt, creating it first when there is none. */
+export async function openRepoPrompt(repoRoot: vscode.Uri): Promise<void> {
+	await openRepoFile(vscode.Uri.joinPath(repoRoot, REPO_FILES[0]), Boolean(await readRepoInstructions(repoRoot)));
+}
+
 /** Seeds the file with the current default so there is something to edit. */
 async function openRepoFile(uri: vscode.Uri, exists: boolean): Promise<void> {
 	if (!exists) {

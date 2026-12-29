@@ -50,3 +50,19 @@ export const AGENTS: Agent[] = [
 		disconnect: found => editServers(found, undefined),
 	},
 ];
+
+/** An agent that is on this machine. */
+export interface AgentStatus {
+	agent: Agent;
+	/** What find() returned: its program, or the file it keeps its servers in. */
+	found: string;
+	connected: boolean;
+}
+
+export async function findAgents(): Promise<AgentStatus[]> {
+	const all = await Promise.all(AGENTS.map(async agent => {
+		const found = await agent.find();
+		return found ? { agent, found, connected: await agent.connected() } : undefined;
+	}));
+	return all.filter(a => a !== undefined);
+}

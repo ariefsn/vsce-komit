@@ -1,4 +1,6 @@
 import type { AgentAction, AgentPermission } from '../agent/permission';
+import type { FormValue } from '../core/setting-values';
+import type { NewProvider } from '../providers/add';
 import type { ProfileField } from '../providers/fields';
 import type { FileView } from './file-view';
 
@@ -13,9 +15,22 @@ export type GlobalMessage =
 	| { type: 'command'; value: string }
 	| { type: 'fileView'; value: FileView }
 	| { type: 'agentPermission'; field: AgentAction; value: AgentPermission }
-	| { type: 'addProvider' }
-	| { type: 'provider'; id: string; action: 'activate' | 'delete' | 'apiKey' | 'model' }
-	| { type: 'provider'; id: string; action: 'field'; field: ProfileField; value: string };
+	| ({ type: 'addProvider' } & NewProvider)
+	/** Looks for CLIs on this machine, for the form that adds a provider. */
+	| { type: 'findPresets' }
+	| { type: 'loadModels'; id: string }
+	| { type: 'provider'; id: string; action: 'activate' | 'delete' | 'removeKey' }
+	/** The only message with a secret in it. It goes straight to storage and never comes back. */
+	| { type: 'provider'; id: string; action: 'saveKey'; value: string }
+	| { type: 'provider'; id: string; action: 'field'; field: ProfileField; value: string }
+	| { type: 'setting'; key: string; value: FormValue }
+	| { type: 'resetSetting'; key: string }
+	| { type: 'settingScope'; value: SettingScope }
+	| { type: 'connectAgent'; id: string }
+	| { type: 'copyAgentSetup'; value: 'mcp' | 'cli' }
+	| { type: 'repoPrompt' | 'addCoauthor' };
+
+export type SettingScope = 'user' | 'workspace';
 
 /** One file, everything in a folder, or, with neither named, everything. */
 export interface Selection {

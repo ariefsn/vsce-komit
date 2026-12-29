@@ -2,7 +2,9 @@ import type * as vscode from 'vscode';
 import { KomitError } from '../core/errors';
 import type { GitAPI, GitRepository } from '../git/api';
 import { resolveRepository } from '../git/repositories';
-import type { GlobalMessage, MessageOf, RepoMessage } from './messages';
+import type { GlobalMessage, MessageOf, RepoMessage, SettingScope } from './messages';
+import { AgentStore } from './agent-store';
+import { ModelStore } from './model-store';
 import { PrStore } from './pr-store';
 
 /** What the panel is showing and doing. Shared by the state builder and the handlers. */
@@ -13,7 +15,10 @@ export class Session {
 	/** The commit box as last shown, to notice edits made elsewhere. */
 	lastMessage = '';
 	committing = false;
+	settingScope: SettingScope = 'user';
 	readonly pr: PrStore;
+	readonly models: ModelStore;
+	readonly agents: AgentStore;
 
 	constructor(
 		readonly context: vscode.ExtensionContext,
@@ -22,6 +27,8 @@ export class Session {
 		readonly update: () => void,
 	) {
 		this.pr = new PrStore(context, api, update);
+		this.models = new ModelStore(context.secrets, update);
+		this.agents = new AgentStore(update);
 	}
 
 	repo(): GitRepository | undefined {

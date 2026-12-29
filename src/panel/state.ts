@@ -8,9 +8,11 @@ import { unstagedChanges } from '../git/staging';
 import { fieldsFor, usesApiKey } from '../providers/fields';
 import { getActiveProfile, getProfiles, secretKey } from '../providers/profiles';
 import type { ProviderProfile } from '../providers/types';
+import { takesModel } from '../providers/cli-model';
 import { describeChanges } from './changes';
 import { fileView } from './file-view';
 import type { Session } from './session';
+import { describeSettings } from './settings-form';
 import { buildTree } from './tree';
 
 export type PanelState = Awaited<ReturnType<typeof buildState>>;
@@ -23,7 +25,7 @@ export async function buildState(session: Session) {
 	session.root = repo?.rootUri.toString();
 	const active = getActiveProfile();
 	const providers = await Promise.all(
-		getProfiles().map(p => describeProvider(p, p.id === active?.id, session.context.secrets)));
+		getProfiles().map(p => describeProvider(p, p.id === active?.id, session)));
 
 	session.lastMessage = repo?.inputBox.value ?? '';
 
@@ -39,12 +41,18 @@ export async function buildState(session: Session) {
 		})),
 		root: session.root,
 		branch: repo?.state.HEAD?.name ?? '',
-		provider: active && { label: active.label, model: active.model ?? (active.type === 'cli' ? 'CLI default' : 'no model') },
 		commit: repo && describeCommit(repo, session),
 		pr: repo && session.pr.describe(repo, session.tab === 'pr'),
 		providers,
 		defaults: { maxTokens: defaultMaxOutputTokens(), messageChars: defaultMessageChars() },
+		presets: session.models.presets(),
 		agent: { commit: agentPermission('commit'), createPr: agentPermission('createPr') },
+		...(session.tab === 'settings' ? {
+			agents: session.agents.describe(true),
+			settings: describeSettings(session.settingScope),
+			settingScope: session.settingScope,
+			hasWorkspace: Boolean(vscode.workspace.workspaceFolders?.length),
+		} : {}),
 	};
 }
 
@@ -65,7 +73,7 @@ function describeCommit(repo: GitRepository, session: Session) {
 	};
 }
 
-async function describeProvider(p: ProviderProfile, active: boolean, secrets: vscode.SecretStorage) {
+async function describeProvider(p: ProviderProfile, active: boolean, { context, models }: Session) {
 	return {
 		id: p.id,
 		label: p.label,
@@ -82,6 +90,8 @@ async function describeProvider(p: ProviderProfile, active: boolean, secrets: vs
 			messageChars: String(p.messageChars ?? ''),
 		},
 		// Whether there is one, never the key itself.
-		key: usesApiKey(p.type) ? await secrets.get(secretKey(p.id)) ? 'set' : 'not set' : undefined,
+		key: usesApiKey(p.type) ? await context.secrets.get(secretKey(p.id)) ? 'set' : 'not set' : undefined,
+		takesModel: takesModel(p),
+		catalogue: models.get(p.id),
 	};
 }

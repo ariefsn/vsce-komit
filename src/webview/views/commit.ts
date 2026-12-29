@@ -1,5 +1,6 @@
-import { busyLine, providerLine, repoBar, unavailable } from '../components/common';
+import { busyLine, repoBar, unavailable } from '../components/common';
 import { fileGroup } from '../components/file-group';
+import { providerLine } from '../components/provider-line';
 import { button, h } from '../dom';
 import { act, later, send, store, type CommitState, type State } from '../store';
 
@@ -26,7 +27,7 @@ export function commitView(state: State) {
 					class: 'secondary grow', disabled: busy || empty, title: 'Ask for a different take on the same changes',
 				})),
 		button(c.committing ? 'Committing…' : 'Commit', { type: 'commit' }, { class: 'primary', disabled: busy || empty }),
-		providerLine(state),
+		providerLine(state, busy),
 	];
 }
 

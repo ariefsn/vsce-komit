@@ -1,29 +1,68 @@
 import type { AgentAction } from '../../agent/permission';
-import { button, h, select } from '../dom';
-import { act, type State } from '../store';
+import { settingField, type SettingState } from '../components/setting-field';
+import { button, chevron, h, select } from '../dom';
+import { act, closedByDefault, isOpened, toggle, type State } from '../store';
 
 const PERMISSIONS = [['ask', 'Ask me in the editor'], ['allow', 'Allow without asking'], ['never', 'Never']] as const;
 
 export function settingsView(state: State) {
-	const command = (label: string, value: string) => button(label, { type: 'command', value }, { class: 'secondary' });
+	return [
+		agentCard(state),
+		state.hasWorkspace && h('div', { class: 'field' }, h('label', { for: 'scope' }, 'Settings below apply to'),
+			select([['user', 'All my projects'], ['workspace', 'This workspace only']], state.settingScope,
+				value => act({ type: 'settingScope', value }), { id: 'scope' })),
+		...groups(state.settings ?? []),
+		button('Open settings', { type: 'command', value: 'komit.openSettings' }, { class: 'secondary' }),
+	];
+}
+
+function agentCard(state: State): HTMLElement {
 	const permission = (field: AgentAction, label: string) => h('div', { class: 'field' },
 		h('label', { for: `agent-${field}` }, label),
 		select([...PERMISSIONS], state.agent[field],
 			value => act({ type: 'agentPermission', field, value }), { id: `agent-${field}` }));
-	return [
-		h('h2', {}, 'AI agents'),
-		state.trusted
-			? h('p', { class: 'muted small' }, 'Let Claude Code, Codex and other agents write messages, commit and open pull requests through Komit.')
-			: h('p', { class: 'note' }, 'Agents cannot use Komit in this window until you trust the folder. ',
-				button('Manage trust', { type: 'command', value: 'workbench.trust.manage' }, { class: 'link' })),
-		command('Connect AI agents', 'komit.connectAgents'),
-		permission('commit', 'When an agent wants to commit'),
-		permission('createPr', 'When an agent wants to create a PR or MR'),
-		h('h2', {}, 'Messages'),
-		command('Edit prompt', 'komit.editPrompt'),
-		command('Edit signature', 'komit.editSignature'),
-		h('h2', {}, 'Everything else'),
-		command('Configure', 'komit.configure'),
-		command('Open settings', 'komit.openSettings'),
-	];
+	return h('section', { class: 'card' },
+		h('div', { class: 'row head' }, h('h2', { class: 'grow' }, 'AI agents')),
+		h('div', { class: 'details' },
+			state.trusted
+				? h('p', { class: 'muted small' }, 'Let Claude Code, Codex and other agents write messages, commit and open pull requests through Komit.')
+				: h('p', { class: 'note' }, 'Agents cannot use Komit in this window until you trust the folder. ',
+					button('Manage trust', { type: 'command', value: 'workbench.trust.manage' }, { class: 'link' })),
+			state.agents
+				? h('ul', { class: 'agents' }, state.agents.map(a => h('li', { class: 'row' },
+					h('span', { class: 'grow' }, a.label, a.connected && h('span', { class: 'badge' }, 'Connected')),
+					button(a.connected ? 'Disconnect' : 'Connect', { type: 'connectAgent', id: a.id }, {
+						class: 'link', 'aria-label': `${a.connected ? 'Disconnect' : 'Connect'} ${a.label}`,
+					}))))
+				: h('p', { class: 'muted small' }, 'Looking for agents…'),
+			h('div', { class: 'field' }, h('span', { class: 'label' }, 'Another agent'),
+				h('div', { class: 'row' },
+					button('Copy MCP setup', { type: 'copyAgentSetup', value: 'mcp' }, { class: 'secondary grow', title: 'JSON for agents that support MCP servers' }),
+					button('Copy instructions', { type: 'copyAgentSetup', value: 'cli' }, { class: 'secondary grow', title: 'For AGENTS.md or a rules file, when the agent has no MCP' }))),
+			permission('commit', 'When an agent wants to commit'),
+			permission('createPr', 'When an agent wants to create a PR or MR')));
+}
+
+/** One card per group, closed until opened, so the tab stays short. */
+function groups(settings: SettingState[]): HTMLElement[] {
+	return [...new Set(settings.map(s => s.group))].map(group => {
+		const key = `settings|${group}`;
+		const open = isOpened(key);
+		return h('section', { class: 'card' },
+			h('div', { class: 'row head' }, h('h2', { class: 'grow' }, h('button', {
+				type: 'button', class: 'toggle', id: key, 'aria-expanded': String(open), onclick: () => toggle(closedByDefault(key)),
+			}, chevron(open), group))),
+			open && h('div', { class: 'details' }, settings.filter(s => s.group === group).flatMap(s => [settingField(s), extra(s.key)])));
+	});
+}
+
+function extra(key: string): HTMLElement | false {
+	switch (key) {
+		case 'prompt':
+			return button('Open .komit.md', { type: 'repoPrompt' }, { class: 'secondary', title: 'A prompt for everyone who works on this repository. Created if there is none.' });
+		case 'signature':
+			return button('Add me as co-author', { type: 'addCoauthor' }, { class: 'secondary', title: 'Uses your name and email from git' });
+		default:
+			return false;
+	}
 }

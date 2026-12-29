@@ -40,5 +40,5 @@ export function restoreFocus(focus: Focus | undefined): void {
 }
 
 function isTextField(el: Element): el is Field {
-	return el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && el.type === 'text');
+	return el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && (el.type === 'text' || el.type === 'password'));
 }

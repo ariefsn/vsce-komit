@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import * as vscode from 'vscode';
 import { KomitError } from '../core/errors';
+import { cliArgs } from './cli-model';
 import type { Provider, ProviderProfile } from './types';
 
 export class CliProvider implements Provider {
@@ -16,7 +17,7 @@ export class CliProvider implements Provider {
 			throw new KomitError(`Provider "${this.profile.label}" has no command configured.`);
 		}
 
-		const args = [...(this.profile.promptArgs ?? []), ...(this.profile.extraArgs ?? [])];
+		const args = cliArgs(this.profile);
 
 		return new Promise<string>((resolve, reject) => {
 			const child = spawn(command, args, {

@@ -1,8 +1,11 @@
 import './styles/index.css';
 import { render } from './render';
 import { flush, send, store, type State } from './store';
+import { startTooltips } from './tooltip';
+import { noticeAdded } from './views/add-provider';
 
 store.redraw = render;
+startTooltips();
 
 window.addEventListener('message', event => {
 	if (event.data?.type === 'state') {
@@ -26,6 +29,7 @@ function receive(next: State): void {
 	if (!store.redrawAnyway && JSON.stringify(next) === JSON.stringify(state)) {
 		return;
 	}
+	noticeAdded(state, next);
 	store.redrawAnyway = false;
 	store.state = next;
 	render();

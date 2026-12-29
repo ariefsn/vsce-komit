@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
+import { uniqueId } from '../providers/add';
 import { validateUrl } from '../providers/fields';
 import { CLI_PRESETS, detectCliPresets, HOSTED_PRESETS } from '../providers/presets';
-import { getProfiles, saveProfile, secretKey } from '../providers/profiles';
+import { saveProfile, secretKey } from '../providers/profiles';
 import type { ProviderProfile } from '../providers/types';
 import { pickModel } from './pickers';
 
@@ -119,17 +120,4 @@ async function buildCustomProfile(): Promise<ProviderProfile | undefined> {
 		type: 'openai',
 		baseUrl: baseUrl.trim(),
 	};
-}
-
-function uniqueId(label: string): string {
-	const base = label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom';
-	const taken = new Set(getProfiles().map(p => p.id));
-	if (!taken.has(base)) {
-		return base;
-	}
-	let n = 2;
-	while (taken.has(`${base}-${n}`)) {
-		n++;
-	}
-	return `${base}-${n}`;
 }

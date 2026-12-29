@@ -314,6 +314,13 @@
                 "type": "number",
                 "minimum": 0,
                 "description": "Most characters in the whole commit message for this provider, trailers included. 0 means no limit. Leave out to use komit.limits.messageChars."
+              },
+              "modelArgs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "cli only: how to pass a model, such as [\"--model\", \"{model}\"]. Not needed for claude, codex, gemini and opencode."
               }
             }
           }

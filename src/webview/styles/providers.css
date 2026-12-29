@@ -8,3 +8,5 @@
 .details { display: flex; flex-direction: column; gap: 10px; padding: 6px 10px 10px; }
 .field { display: flex; flex-direction: column; gap: 3px; }
 .field label, .field .label { color: var(--vscode-descriptionForeground); }
+.details.add, .card > .head + .details { padding-top: 10px; }
+.agents { display: flex; flex-direction: column; gap: 6px; }

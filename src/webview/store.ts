@@ -45,6 +45,8 @@ export const store = {
 	 * the field still has to go back to it.
 	 */
 	redrawAnyway: false,
+	/** The next provider to appear is one added here, and should open. */
+	openWhenAdded: false,
 	/** Draws everything again. Set by render.ts, which depends on the views. */
 	redraw: () => { },
 };
@@ -62,6 +64,10 @@ export function toggle(key: string): void {
 	remember();
 	store.redraw();
 }
+
+/** For cards that start closed. The same set holds them, under a key that says so. */
+export const closedByDefault = (key: string) => `open:${key}`;
+export const isOpened = (key: string) => store.collapsed.has(closedByDefault(key));
 
 export const send = (message: Envelope) => host.postMessage(message);
 
@@ -84,6 +90,14 @@ function run(key: string): void {
 
 export function flush(): void {
 	[...pending.keys()].forEach(run);
+}
+
+export function openTab(id: Tab): void {
+	flush();
+	store.tab = id;
+	remember();
+	send({ type: 'tab', value: id });
+	store.redraw();
 }
 
 /** For buttons: whatever is still being typed goes first, so the action sees it. */

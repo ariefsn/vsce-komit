@@ -5,8 +5,9 @@ import { commitHandlers } from './commit';
 import { generalHandlers } from './general';
 import { prHandlers } from './pr';
 import { providerHandlers } from './providers';
+import { settingsHandlers } from './settings';
 
-const globalHandlers: GlobalHandlers = { ...generalHandlers, ...providerHandlers };
+const globalHandlers: GlobalHandlers = { ...generalHandlers, ...providerHandlers, ...settingsHandlers };
 const repoHandlers: RepoHandlers = { ...commitHandlers, ...prHandlers };
 
 type AnyGlobal = (session: Session, message: Envelope) => unknown;

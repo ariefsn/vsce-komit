@@ -5,6 +5,7 @@ import type { GitRepository } from '../../git/api';
 import { commitStaged } from '../../git/commit';
 import { repoName } from '../../git/repositories';
 import { hasStagedChanges, unstagedChanges } from '../../git/staging';
+import { getActiveProfile } from '../../providers/profiles';
 import { generate, offerToStageAll } from '../../ui/generate-commit';
 import { openChange, openFile, selects } from '../changes';
 import type { RepoHandlers, Session } from '../session';
@@ -35,11 +36,19 @@ export const commitHandlers: RepoHandlers = {
 
 	open: (session, repo, message) => openChange(session.api!, repo, message),
 	openFile: (_session, repo, { path }) => openFile(repo, path),
-	generate: (session, repo) => generate(session.context, repo.rootUri),
-	regenerate: (session, repo) => generate(session.context, repo.rootUri, true),
+	generate: (session, repo) => generate(session.context, requireProvider(repo).rootUri),
+	regenerate: (session, repo) => generate(session.context, requireProvider(repo).rootUri, true),
 	cancel: (_session, repo) => tasks.cancel(commitTask(repo.rootUri)),
 	commit,
 };
+
+/** The panel has its own form for adding one, so the picker the command would open stays shut. */
+function requireProvider(repo: GitRepository): GitRepository {
+	if (!getActiveProfile()) {
+		throw new KomitError('Add a provider in the Providers tab first.');
+	}
+	return repo;
+}
 
 async function commit(session: Session, repo: GitRepository): Promise<void> {
 	if (session.committing) {

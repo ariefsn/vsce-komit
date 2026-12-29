@@ -1,6 +1,8 @@
 import type { ProfileField } from '../../providers/fields';
-import { button, h, select } from '../dom';
+import { h, select } from '../dom';
 import { send, store, type ProviderState, type State } from '../store';
+import { modelPicker } from './model-picker';
+import { leaveOnKey } from './setting-field';
 
 type Defaults = State['defaults'];
 
@@ -38,9 +40,11 @@ export function providerField(p: ProviderState, field: ProfileField, defaults: D
 	};
 
 	if (field === 'model') {
-		return h('div', { class: 'field' }, h('span', { class: 'label' }, LABELS.model), h('div', { class: 'row' },
-			h('span', { class: 'grow ellipsis' }, value || (p.type === 'cli' ? 'CLI default' : 'Not set')),
-			button('Change', { type: 'provider', id: p.id, action: 'model' }, { class: 'link', 'aria-label': `Change model of ${p.label}` })));
+		return h('div', { class: 'field' },
+			h('div', { class: 'row' }, h('span', { class: 'label grow' }, LABELS.model),
+				// A CLI has a model of its own to fall back to. An API needs one.
+				p.type === 'cli' && value !== '' && h('button', { type: 'button', class: 'link', onclick: () => save('') }, 'Use default')),
+			modelPicker(p, id));
 	}
 	if (field === 'reasoningEffort') {
 		return h('div', { class: 'field' }, h('label', { for: id }, LABELS.reasoningEffort),
@@ -58,15 +62,4 @@ export function providerField(p: ProviderState, field: ProfileField, defaults: D
 			onkeydown: (e: KeyboardEvent) => leaveOnKey(e, value),
 		}),
 		optional && h('p', { class: 'muted small' }, optional.hint));
-}
-
-/** Enter saves by leaving the field, Escape leaves it as it was. */
-function leaveOnKey(event: KeyboardEvent, original: string): void {
-	const input = event.target as HTMLInputElement;
-	if (event.key === 'Escape') {
-		input.value = original;
-	}
-	if (event.key === 'Enter' || event.key === 'Escape') {
-		input.blur();
-	}
 }

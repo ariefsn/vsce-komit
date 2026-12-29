@@ -42,6 +42,14 @@ export abstract class HttpProvider implements Provider {
 		return url.replace(/\/+$/, '');
 	}
 
+	/** A profile can be saved before a model is picked, but it cannot be used. */
+	protected get model(): string {
+		if (!this.profile.model) {
+			throw new KomitError(`Pick a model for ${this.profile.label} first.`, [SELECT_MODEL]);
+		}
+		return this.profile.model;
+	}
+
 	abstract generate(instruction: string, token: vscode.CancellationToken): Promise<string>;
 
 	protected async request(path: string, init: RequestInit, token: vscode.CancellationToken): Promise<HttpResult> {

@@ -10,7 +10,6 @@ import { createProvider } from '../../providers/create';
 import { getActiveProfile } from '../../providers/profiles';
 import { confirmPr } from '../../ui/confirm';
 import { acknowledgeDestination } from '../../ui/privacy';
-import { runSetup } from '../../ui/setup';
 import type { RepoHandlers, Session } from '../session';
 
 export const prHandlers: RepoHandlers = {
@@ -52,9 +51,9 @@ async function generatePr(session: Session, repo: GitRepository): Promise<void> 
 	if (!base) {
 		throw new KomitError('Pick the branch to compare against first.');
 	}
-	const profile = getActiveProfile() ?? await runSetup(session.context.secrets);
+	const profile = getActiveProfile();
 	if (!profile) {
-		return;
+		throw new KomitError('Add a provider in the Providers tab first.');
 	}
 	const provider = await createProvider(profile, session.context.secrets, providerTimeoutMs(), repo.rootUri);
 	if (!await acknowledgeDestination(session.context, provider, 'branch diff and commit messages')) {

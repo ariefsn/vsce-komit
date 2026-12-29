@@ -16,7 +16,10 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
 		if (value === undefined || value === null || value === false) {
 			continue;
 		}
-		if (typeof value === 'function') {
+		if (key === 'title') {
+			// See tooltip.ts for why this is not a real title.
+			el.setAttribute('data-tip', String(value));
+		} else if (typeof value === 'function') {
 			el.addEventListener(key.slice(2), value as EventListener);
 		} else if (key === 'class') {
 			el.className = String(value);

@@ -14,6 +14,8 @@ export interface ProviderProfile {
 	command?: string;
 	promptArgs?: string[];
 	extraArgs?: string[];
+	/** How this CLI takes a model, such as ["--model", "{model}"]. Known CLIs need none. */
+	modelArgs?: string[];
 	/** openai | anthropic */
 	baseUrl?: string;
 	/** openai | anthropic: output token budget. Unset falls back to komit.maxOutputTokens. */

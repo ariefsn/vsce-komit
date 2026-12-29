@@ -1,6 +1,6 @@
 import { h } from './dom';
 import { captureFocus, restoreFocus } from './focus';
-import { flush, remember, send, store, TABS, type State, type Tab } from './store';
+import { openTab, store, TABS, type State, type Tab } from './store';
 import { commitView } from './views/commit';
 import { prView } from './views/pr';
 import { providersView } from './views/providers';
@@ -46,14 +46,6 @@ export function render(): void {
 		page.scrollTop = top;
 	}
 	restoreFocus(focus);
-}
-
-function openTab(id: Tab): void {
-	flush();
-	store.tab = id;
-	remember();
-	send({ type: 'tab', value: id });
-	render();
 }
 
 function moveTab(event: KeyboardEvent): void {

@@ -23,7 +23,7 @@ export class OpenAiProvider extends HttpProvider {
 			method: 'POST',
 			headers,
 			body: JSON.stringify({
-				model: this.profile.model,
+				model: this.model,
 				messages: [{ role: 'user', content: instruction }],
 				max_tokens: this.maxTokens,
 				// Only when set: strict APIs reject fields they do not know.
