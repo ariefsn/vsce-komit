@@ -9,7 +9,7 @@ import { getGitAPI } from '../git/api';
 import { type BasePreselection, listBranches } from '../git/branches';
 import { repoLabel } from '../git/repositories';
 import { createProvider } from '../providers/create';
-import { getActiveProfile } from '../providers/profiles';
+import { profileFor } from '../providers/profiles';
 import { pickRepository } from './pick-repository';
 import { acknowledgeDestination } from './privacy';
 import { runSetup } from './setup';
@@ -42,7 +42,7 @@ export async function generatePr(context: vscode.ExtensionContext, rootUri: vsco
 		return;
 	}
 
-	const profile = getActiveProfile() ?? await runSetup(keys());
+	const profile = profileFor('pr') ?? await runSetup(keys());
 	if (!profile) {
 		return;
 	}

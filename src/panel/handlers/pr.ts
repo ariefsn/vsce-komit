@@ -8,7 +8,7 @@ import { planPr } from '../../forge/plan';
 import { joinPr, splitPr, writePrDescription } from '../../generate/pr';
 import type { GitRepository } from '../../git/api';
 import { createProvider } from '../../providers/create';
-import { getActiveProfile } from '../../providers/profiles';
+import { profileFor } from '../../providers/profiles';
 import { confirmPr } from '../../ui/confirm';
 import { acknowledgeDestination } from '../../ui/privacy';
 import type { RepoHandlers, Session } from '../session';
@@ -52,7 +52,7 @@ async function generatePr(session: Session, repo: GitRepository): Promise<void> 
 	if (!base) {
 		throw new KomitError('Pick the branch to compare against first.');
 	}
-	const profile = getActiveProfile();
+	const profile = profileFor('pr');
 	if (!profile) {
 		throw new KomitError('Add a provider in the Providers tab first.');
 	}

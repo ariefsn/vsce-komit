@@ -28,7 +28,7 @@ export function prView(state: State) {
 		...textFields(state.root, p, busy),
 		...createSection(state.root, p, busy),
 		p.url && h('p', { class: 'note' }, button(p.url, { type: 'openUrl' }, { class: 'link wrap' })),
-		providerLine(state, busy),
+		providerLine(state, 'pr', busy),
 	].filter(child => child !== '');
 }
 

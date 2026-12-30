@@ -7,9 +7,10 @@ import type { GitChange, GitRepository } from '../git/api';
 import { repoName } from '../git/repositories';
 import { unstagedChanges } from '../git/staging';
 import { fieldsFor, usesApiKey } from '../providers/fields';
-import { getActiveProfile, getProfiles } from '../providers/profiles';
+import { getActiveProfile, getProfiles, ownProfile, type ProviderTask } from '../providers/profiles';
 import type { ProviderProfile } from '../providers/types';
 import { takesModel } from '../providers/cli-model';
+import { isCommitting } from '../ui/commit';
 import { describeChanges } from './changes';
 import { fileView } from './file-view';
 import type { Session } from './session';
@@ -45,6 +46,7 @@ export async function buildState(session: Session) {
 		commit: repo && describeCommit(repo, session),
 		pr: repo && session.pr.describe(repo, session.tab === 'pr'),
 		providers,
+		tasks: { commit: describeTask('commit'), pr: describeTask('pr') },
 		defaults: { maxTokens: defaultMaxOutputTokens(), messageChars: defaultMessageChars() },
 		presets: session.models.presets(),
 		agent: { commit: agentPermission('commit'), createPr: agentPermission('createPr') },
@@ -55,6 +57,12 @@ export async function buildState(session: Session) {
 			hasWorkspace: Boolean(vscode.workspace.workspaceFolders?.length),
 		} : {}),
 	};
+}
+
+/** The provider a task uses, and whether it was chosen for just that. */
+function describeTask(task: ProviderTask) {
+	const own = ownProfile(task);
+	return { provider: (own ?? getActiveProfile())?.id, own: Boolean(own) };
 }
 
 function describeCommit(repo: GitRepository, session: Session) {
@@ -70,7 +78,7 @@ function describeCommit(repo: GitRepository, session: Session) {
 		conflicts: repo.state.mergeChanges.length,
 		message: session.lastMessage,
 		generating: tasks.has(commitTask(repo.rootUri)),
-		committing: session.committing,
+		committing: isCommitting(repo),
 	};
 }
 

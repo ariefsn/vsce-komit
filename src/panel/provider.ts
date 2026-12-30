@@ -3,6 +3,7 @@ import { showError } from '../core/errors';
 import { keys } from '../core/keys';
 import { tasks } from '../core/tasks';
 import type { GitAPI, GitRepository } from '../git/api';
+import { onDidChangeCommitting } from '../ui/commit';
 import { dispatch } from './handlers';
 import { panelHtml } from './html';
 import type { Envelope } from './messages';
@@ -25,6 +26,7 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 		this.session = new Session(context, api, update);
 		this.disposables.push(
 			tasks.onDidChange(update),
+			onDidChangeCommitting(update),
 			keys().onDidChange(update),
 			vscode.workspace.onDidChangeConfiguration(e => {
 				if (e.affectsConfiguration('komit')) {

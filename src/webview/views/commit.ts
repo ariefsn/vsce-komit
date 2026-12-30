@@ -1,5 +1,6 @@
 import { busyLine, repoBar, unavailable } from '../components/common';
 import { fileGroup } from '../components/file-group';
+import { splitButton } from '../components/menu';
 import { providerLine } from '../components/provider-line';
 import { button, h } from '../dom';
 import { act, later, send, store, type CommitState, type State } from '../store';
@@ -26,9 +27,30 @@ export function commitView(state: State) {
 				button('Regenerate', { type: 'regenerate' }, {
 					class: 'secondary grow', disabled: busy || empty, title: 'Ask for a different take on the same changes',
 				})),
-		button(c.committing ? 'Committing…' : 'Commit', { type: 'commit' }, { class: 'primary', disabled: busy || empty }),
-		providerLine(state, busy),
+		commitButton(c, busy, empty),
+		providerLine(state, 'commit', busy),
 	];
+}
+
+function commitButton(c: CommitState, busy: boolean, empty: boolean): HTMLElement {
+	return splitButton('commit',
+		button(c.committing ? 'Committing…' : 'Commit', { type: 'commit' }, { class: 'primary grow', disabled: busy || empty }),
+		'More ways to commit',
+		[
+			{
+				label: 'Commit (Amend)', title: 'Adds what is staged to the last commit. An empty message keeps the one it has.',
+				onpick: () => act({ type: 'commit', how: 'amend' }),
+			},
+			{
+				label: 'Commit (No Hooks)', title: empty ? 'There are no changes to commit' : 'Skips every Git hook, for when one is broken',
+				disabled: empty, onpick: () => act({ type: 'commit', how: 'noHooks' }),
+			},
+			undefined,
+			{
+				label: 'Undo Last Commit', title: 'Stages its changes again and puts its message back',
+				onpick: () => act({ type: 'undoCommit' }),
+			},
+		], busy);
 }
 
 function messageBox({ root }: State, c: CommitState, busy: boolean): HTMLElement {

@@ -26,7 +26,7 @@ export async function generatePr(
 	const cwd = repo.rootUri.fsPath;
 	const base = await chooseBase(context, api, repo, params.base);
 	const head = await headCommit(api.git.path, cwd);
-	const provider = await openProvider(context, repo, 'branch diff and commit messages', token);
+	const provider = await openProvider(context, repo, 'pr', token);
 
 	const text = await exclusive(prTask(repo.rootUri), token, linked =>
 		writePrDescription(context, api, repo, base, provider, linked));

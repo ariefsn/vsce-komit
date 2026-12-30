@@ -6,6 +6,7 @@ import { getGitAPI, type GitAPI } from './git/api';
 import { resolveRepository } from './git/repositories';
 import { Panel, PANEL_VIEW, PANEL_VIEW_SECONDARY } from './panel/provider';
 import { startSharing } from './shared-setup';
+import { commitFromBox, runOnRepository, undoLastCommit } from './ui/commit';
 import { configure } from './ui/configure';
 import { connectAgents } from './ui/connect-agents';
 import { generate } from './ui/generate-commit';
@@ -34,6 +35,12 @@ export async function activate(context: vscode.ExtensionContext) {
 			generate(context, arg?.rootUri, true).catch(showError)),
 		vscode.commands.registerCommand('komit.generatePr', (arg?: { rootUri?: vscode.Uri }) =>
 			generatePr(context, arg?.rootUri).catch(showError)),
+		vscode.commands.registerCommand('komit.commitAmend', (arg?: { rootUri?: vscode.Uri }) =>
+			runOnRepository(arg?.rootUri, (api, repo) => commitFromBox(api, repo, { amend: true })).catch(showError)),
+		vscode.commands.registerCommand('komit.commitNoHooks', (arg?: { rootUri?: vscode.Uri }) =>
+			runOnRepository(arg?.rootUri, (api, repo) => commitFromBox(api, repo, { noHooks: true })).catch(showError)),
+		vscode.commands.registerCommand('komit.undoCommit', (arg?: { rootUri?: vscode.Uri }) =>
+			runOnRepository(arg?.rootUri, undoLastCommit).catch(showError)),
 		vscode.commands.registerCommand('komit.selectProvider', () => selectProvider().catch(showError)),
 		vscode.commands.registerCommand('komit.selectModel', () => selectModel().catch(showError)),
 		vscode.commands.registerCommand('komit.manageProviders', () =>

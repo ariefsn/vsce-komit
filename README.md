@@ -54,6 +54,14 @@ Everything Komit does is in four tabs.
 | **Providers** | Add, edit, switch and delete providers. |
 | **Settings** | Connect AI agents and decide what they may do, edit the prompt and signature, and reach every other setting. |
 
+The arrow next to **Commit** has more:
+
+- **Commit (Amend)** adds what is staged to the last commit. The text in the box becomes its message; an empty box keeps the one it has.
+- **Commit (No Hooks)** skips every Git hook, for when one is broken. `git commit --no-verify` still runs some of them; this does not. Komit offers it when a hook stops a commit. AI agents cannot ask for it.
+- **Undo Last Commit** stages the changes of that commit again and puts its message back in the box.
+
+Amend and undo refuse a commit that is already on a remote, a merge commit, and anything while a merge or rebase is in progress. Komit goes by what your last fetch saw.
+
 Changed files are grouped by folder. The icon next to **Staged** and **Changes** switches between that tree and a flat list, and so does `komit.panel.fileView`. The arrows beside it collapse or expand every folder at once.
 
 With several repositories open, a picker at the top says which one you are working on and how many changes each has.
@@ -112,6 +120,8 @@ The command is at `~/.komit/bin/komit` (`komit.cmd` on Windows). It needs no Nod
   > Write a message from the staged changes. This is what the toolbar button runs.
 - Komit: Regenerate Commit Message
   > Ask again for a different take.
+- Komit: Commit (Amend), Commit (No Hooks), Undo Last Commit
+  > The same as in the menu next to **Commit**.
 - Komit: Generate PR Description
   > Write a PR title and description for the whole branch.
 - Komit: Configure
@@ -142,6 +152,8 @@ The command is at `~/.komit/bin/komit` (`komit.cmd` on Windows). It needs no Nod
 Those are the profiles that ship ready to use. The `openai` class takes any base URL, though, so anything OpenAI-compatible works too, Together and vLLM included. Add one through **Komit: Select Provider → Add custom provider…**
 
 Keep as many as you like and switch in one command. A cheap fast model for routine commits, something stronger when it matters.
+
+Commit messages and pull requests can each have a provider of their own, so a cheap model writes the first and a stronger one the second. Choose them below the list in the **Providers** tab, or with `komit.commitProvider` and `komit.prProvider`. **Same as active** is the default.
 
 To fix a mistyped or rotated API key, rename a provider, point it at a different base URL, or remove it, open the **Providers** tab, or run **Komit: Manage Providers**. Renaming keeps the stored key. Deleting a provider also removes its key from the OS keychain, for every editor.
 
@@ -318,7 +330,9 @@ Set `komit.conventionalCommits` to `false`. Messages then follow the style of yo
 
   // Providers, set through the commands rather than by hand
   "komit.providers": [],
-  "komit.activeProvider": ""
+  "komit.activeProvider": "",
+  "komit.commitProvider": "",             // empty means the active one
+  "komit.prProvider": ""
 }
 ```
 

@@ -2,6 +2,7 @@ import type { AgentAction, AgentPermission } from '../agent/permission';
 import type { FormValue } from '../core/setting-values';
 import type { NewProvider } from '../providers/add';
 import type { ProfileField } from '../providers/fields';
+import type { ProviderTask } from '../providers/profiles';
 import type { FileView } from './file-view';
 
 /**
@@ -23,6 +24,10 @@ export type GlobalMessage =
 	/** The only message with a secret in it. It goes straight to storage and never comes back. */
 	| { type: 'provider'; id: string; action: 'saveKey'; value: string }
 	| { type: 'provider'; id: string; action: 'field'; field: ProfileField; value: string }
+	/** Picked below the main button of a tab: for that task if it has a provider of its own, else the active one. */
+	| { type: 'useProvider'; task: ProviderTask; id: string }
+	/** An empty id means the same as active. */
+	| { type: 'taskProvider'; task: ProviderTask; id: string }
 	| { type: 'setting'; key: string; value: FormValue }
 	| { type: 'resetSetting'; key: string }
 	| { type: 'settingScope'; value: SettingScope }
@@ -45,7 +50,8 @@ export type RepoMessage =
 	| ({ type: 'unstage' } & Selection)
 	| { type: 'open'; path: string; staged: boolean }
 	| { type: 'openFile'; path: string }
-	| { type: 'generate' | 'regenerate' | 'cancel' | 'commit' }
+	| { type: 'generate' | 'regenerate' | 'cancel' | 'undoCommit' }
+	| { type: 'commit'; how?: 'amend' | 'noHooks' }
 	| { type: 'base'; value: string }
 	| { type: 'prText'; title: string; body: string; draft: boolean }
 	| { type: 'generatePr' | 'cancelPr' | 'copyTitle' | 'copyBody' | 'openPr' | 'createPr' | 'openUrl' };

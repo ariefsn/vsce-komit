@@ -27,7 +27,7 @@ export async function generateCommit(
 		throw new KomitError('Nothing is staged. Stage the changes for this commit with git add, then try again.');
 	}
 	const tree = await stagedTree(api.git.path, cwd);
-	const provider = await openProvider(context, repo, 'staged diff', token);
+	const provider = await openProvider(context, repo, 'commit', token);
 
 	const message = await exclusive(commitTask(repo.rootUri), token, linked =>
 		writeMessage(api, repo, provider, linked, { hint: params.hint?.trim() }));

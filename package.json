@@ -74,6 +74,8 @@
       "restrictedConfigurations": [
         "komit.providers",
         "komit.activeProvider",
+        "komit.commitProvider",
+        "komit.prProvider",
         "komit.prompt",
         "komit.excludeGlobs",
         "komit.excludeGlobs.additional",
@@ -121,6 +123,21 @@
         "title": "Regenerate Commit Message",
         "category": "Komit",
         "enablement": "komit.hasStagedChanges"
+      },
+      {
+        "command": "komit.commitAmend",
+        "title": "Commit (Amend)",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.commitNoHooks",
+        "title": "Commit (No Hooks)",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.undoCommit",
+        "title": "Undo Last Commit",
+        "category": "Komit"
       },
       {
         "command": "komit.generatePr",
@@ -329,6 +346,16 @@
           "type": "string",
           "default": "",
           "description": "Id of the profile currently in use."
+        },
+        "komit.commitProvider": {
+          "type": "string",
+          "default": "",
+          "description": "Id of the profile that writes commit messages. Leave empty for the active one."
+        },
+        "komit.prProvider": {
+          "type": "string",
+          "default": "",
+          "description": "Id of the profile that writes pull request descriptions. Leave empty for the active one."
         },
         "komit.conventionalCommits": {
           "type": "boolean",

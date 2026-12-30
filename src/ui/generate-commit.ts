@@ -8,7 +8,7 @@ import { type GitRepository, requireGitAPI } from '../git/api';
 import { repoLabel, resolveRepository } from '../git/repositories';
 import { hasStagedChanges, unstagedChanges } from '../git/staging';
 import { createProvider } from '../providers/create';
-import { getActiveProfile } from '../providers/profiles';
+import { profileFor } from '../providers/profiles';
 import { acknowledgeDestination } from './privacy';
 import { runSetup } from './setup';
 
@@ -33,7 +33,7 @@ export async function generate(
 		return;
 	}
 
-	const profile = getActiveProfile() ?? await runSetup(keys());
+	const profile = profileFor('commit') ?? await runSetup(keys());
 	if (!profile) {
 		return;
 	}

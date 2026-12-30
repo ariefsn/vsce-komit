@@ -1,4 +1,5 @@
 import './styles/index.css';
+import { startMenus } from './components/menu';
 import { render } from './render';
 import { flush, send, store, type State } from './store';
 import { startTooltips } from './tooltip';
@@ -6,6 +7,7 @@ import { noticeAdded } from './views/add-provider';
 
 store.redraw = render;
 startTooltips();
+startMenus();
 
 window.addEventListener('message', event => {
 	if (event.data?.type === 'state') {

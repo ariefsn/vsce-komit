@@ -15,7 +15,6 @@ export class Session {
 	seq = 0;
 	/** The commit box as last shown, to notice edits made elsewhere. */
 	lastMessage = '';
-	committing = false;
 	settingScope: SettingScope = 'user';
 	readonly pr: PrStore;
 	readonly models: ModelStore;

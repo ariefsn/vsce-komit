@@ -7,7 +7,7 @@ import { linkTokens, tasks } from '../../core/tasks';
 import type { GitAPI, GitRepository } from '../../git/api';
 import { runGit } from '../../git/run';
 import { createProvider } from '../../providers/create';
-import { getActiveProfile } from '../../providers/profiles';
+import { profileFor, type ProviderTask } from '../../providers/profiles';
 import type { Provider } from '../../providers/types';
 import { acknowledgeDestination } from '../../ui/privacy';
 
@@ -37,15 +37,15 @@ export async function findRepository(api: GitAPI, path: string | undefined): Pro
 export async function openProvider(
 	context: vscode.ExtensionContext,
 	repo: GitRepository,
-	what: 'staged diff' | 'branch diff and commit messages',
+	task: ProviderTask,
 	token: vscode.CancellationToken,
 ): Promise<Provider> {
-	const profile = getActiveProfile();
+	const profile = profileFor(task);
 	if (!profile) {
 		throw new KomitError('Komit has no AI provider yet. Ask the user to add one in the Komit panel, under Providers.');
 	}
 	const provider = await createProvider(profile, keys(), providerTimeoutMs(), repo.rootUri);
-	if (!await acknowledgeDestination(context, provider, what)) {
+	if (!await acknowledgeDestination(context, provider, task === 'pr' ? 'branch diff and commit messages' : 'staged diff')) {
 		throw new KomitError(`The user did not agree to send the changes to ${provider.destination}.`);
 	}
 	stillWanted(token, 'Nothing was sent');

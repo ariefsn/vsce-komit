@@ -47,6 +47,8 @@ export const store = {
 	redrawAnyway: false,
 	/** The next provider to appear is one added here, and should open. */
 	openWhenAdded: false,
+	/** Id of the menu that is open. */
+	menu: undefined as string | undefined,
 	/** Draws everything again. Set by render.ts, which depends on the views. */
 	redraw: () => { },
 };

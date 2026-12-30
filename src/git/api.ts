@@ -44,7 +44,8 @@ export interface GitRepository {
 	add(paths: string[]): Promise<void>;
 	/** Unstages, despite the name: `git reset HEAD -- <paths>`. */
 	revert(paths: string[]): Promise<void>;
-	commit(message: string): Promise<void>;
+	/** While a rebase waits, this continues it instead of making a commit of its own. */
+	commit(message: string, options?: { amend?: boolean }): Promise<void>;
 	status(): Promise<void>;
 	push(remote: string, branch: string, setUpstream: boolean): Promise<void>;
 }

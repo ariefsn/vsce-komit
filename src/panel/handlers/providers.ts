@@ -3,7 +3,7 @@ import { KomitError } from '../../core/errors';
 import { keys } from '../../core/keys';
 import { addProvider } from '../../providers/add';
 import { type ProfileField, usesApiKey, withField } from '../../providers/fields';
-import { getProfiles, updateProfile } from '../../providers/profiles';
+import { getProfiles, ownProfile, setTaskProfile, TASK_SETTINGS, updateProfile } from '../../providers/profiles';
 import type { ProviderProfile } from '../../providers/types';
 import { deleteWithConfirm } from '../../ui/provider-actions';
 import type { GlobalHandlers } from '../session';
@@ -17,12 +17,26 @@ export const providerHandlers: GlobalHandlers = {
 
 	loadModels: ({ models }, { id }) => models.load(requireProfile(id)),
 
+	async useProvider(_session, { task, id }) {
+		const profile = requireProfile(id);
+		if (Object.hasOwn(TASK_SETTINGS, task) && ownProfile(task)) {
+			await setTaskProfile(task, profile.id);
+		} else {
+			await activate(profile);
+		}
+	},
+
+	async taskProvider(_session, { task, id }) {
+		if (Object.hasOwn(TASK_SETTINGS, task)) {
+			await setTaskProfile(task, id && requireProfile(id).id);
+		}
+	},
+
 	async provider({ models }, message) {
 		const profile = requireProfile(message.id);
 		switch (message.action) {
 			case 'activate':
-				await vscode.workspace.getConfiguration('komit')
-					.update('activeProvider', profile.id, vscode.ConfigurationTarget.Global);
+				await activate(profile);
 				return;
 			case 'delete':
 				await deleteWithConfirm(profile, keys());
@@ -47,6 +61,11 @@ export const providerHandlers: GlobalHandlers = {
 		}
 	},
 };
+
+async function activate(profile: ProviderProfile): Promise<void> {
+	await vscode.workspace.getConfiguration('komit')
+		.update('activeProvider', profile.id, vscode.ConfigurationTarget.Global);
+}
 
 function requireProfile(id: string): ProviderProfile {
 	const profile = getProfiles().find(p => p.id === id);
