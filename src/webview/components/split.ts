@@ -34,6 +34,12 @@ export function splitView({ plan, making, proposing }: Split, busy: boolean): (H
 	];
 }
 
+/** Enough to read it without scrolling in a panel of the usual width, where longer lines wrap. */
+function rowsFor(message: string): number {
+	const lines = message.split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 40)), 0);
+	return Math.min(12, Math.max(3, lines));
+}
+
 function commitCard(commit: Commit, index: number, plan: Plan, making: number | undefined, locked: boolean): HTMLElement {
 	const { id, files } = commit;
 	const name = `commit ${index + 1}`;
@@ -45,7 +51,7 @@ function commitCard(commit: Commit, index: number, plan: Plan, making: number | 
 			iconButton('Leave out', REMOVE, () => act({ type: 'splitRemove', commit: id }), { disabled: locked, 'aria-label': `Leave ${name} out` }),
 			button(making === id ? 'Committing…' : 'Commit', { type: 'splitCommit', commit: id }, { class: 'link', disabled: locked, 'aria-label': `Make ${name} only` })),
 		h('div', { class: 'split-message' }, h('textarea', {
-			id: `split-message-${id}`, rows: String(Math.min(9, Math.max(3, commit.message.split('\n').length + 1))), value: commit.message, disabled: locked,
+			id: `split-message-${id}`, rows: String(rowsFor(commit.message)), value: commit.message, disabled: locked,
 			spellcheck: 'true', placeholder: 'What this commit does', 'aria-label': `Message of ${name}`,
 			oninput: (e: Event) => {
 				const { value } = e.target as HTMLTextAreaElement;

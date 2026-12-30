@@ -3,24 +3,24 @@
 [![VS Marketplace](https://img.shields.io/badge/VS_Marketplace-ariefsn.komit-0098FF?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=ariefsn.komit)
 [![Open VSX](https://img.shields.io/badge/Open_VSX-ariefsn.komit-A60EE5?logo=eclipseide&logoColor=white)](https://open-vsx.org/extension/ariefsn/komit)
 
-Commit messages and PR descriptions written from your actual changes, using whatever AI provider you already have. Work from a panel next to your code, or let Claude Code, Codex or any other AI agent do it through Komit, with you confirming each commit.
+Commit messages and PR descriptions written from your actual changes, using whatever AI provider you already have. Work from a panel next to your code or from the terminal, or let Claude Code, Codex or any other AI agent do it through Komit, with you confirming each commit.
 
 ```text
 feat(PAP-51): add commit message generation
 
 - Wire the generate button into the Source Control toolbar
 - Add cli, openai and anthropic provider classes
-- Store API keys in SecretStorage, never in settings.json
+- Keep API keys in the system keychain, never in settings.json
 ```
 
 ## Privacy
 
-- **Your staged diff goes to whichever provider you configure.** Hosted APIs receive it. Local models and CLI agents do not. Before the first request, the extension tells you where it is sending things and waits for you to agree.
+- **Your changes go to whichever provider you configure, and only when you ask for something to be written:** a commit message, a pull request, or the name of a branch, stash or tag. A local model keeps them on your machine. A hosted API receives them, and so does the service behind a CLI such as `claude` or `codex`. Before the first request, the extension tells you where it is sending things and waits for you to agree.
 - **Zero telemetry.** No analytics, no usage pings, no crash reporting.
 - **API keys live in the OS keychain**: the macOS Keychain, a Linux keyring through `secret-tool`, or a file that Windows encrypts for your account (DPAPI). You set one once and every editor on the machine can use it. Other programs that run as you can ask the system for it too, which editor-only storage makes harder. Without a keychain, a key stays in the editor's own `SecretStorage`. Keys are never written to a settings file or a log, or passed as a program argument.
 - **Secret files are excluded by default.** `.env`, `*.pem`, `*.key`, `id_rsa` and friends never leave your machine. Exclusions only go so far, though. A password pasted into an ordinary source file still gets sent.
-- **AI agents never see your API keys.** They talk to the extension over a local socket that only your user account can open, never over the network. The `komit` command and that socket live in `~/.komit`.
-- **Komit pushes only when you ask:** with **Push** or **Commit & Push**, or when you create a PR or MR from a branch the remote does not have yet. It asks before a branch goes to a remote for the first time, and it never force-pushes. AI agents can only push as part of a PR you confirm.
+- **AI agents never see your API keys.** They talk to the `komit` command, which reaches the editor over a local socket that only your user account can open, never over the network. Both live in `~/.komit`.
+- **Komit pushes only when you ask:** with **Push**, **Commit & Push** or **Push Tags**, or when you create a PR or MR from a branch the remote does not have yet. It asks before a branch goes to a remote for the first time, and it never force-pushes. AI agents can only push as part of a PR you confirm.
 
 ## Getting started
 
@@ -45,12 +45,13 @@ Nothing below this line is required.
 
 ## The Komit panel
 
-Everything Komit does is in four tabs.
+Everything Komit does is in five tabs.
 
 | Tab | What it is for |
 | --- | --- |
-| **Commit** | Stage and unstage files or whole folders, open their diffs, generate, regenerate and commit. The message is the same one as in Source Control. |
+| **Commit** | Stage and unstage files or whole folders, open their diffs, generate a message and commit. Push, pull, switch branches, stash and resolve conflicts. The message is the same one as in Source Control. |
 | **PR** | Pick the base branch, generate the title and description, copy them, or create the PR or MR. |
+| **Graph** | Look through the history of all branches, and create, push and delete tags. |
 | **Providers** | Add, edit, switch and delete providers. |
 | **Settings** | Connect AI agents and decide what they may do, edit the prompt and signature, and reach every other setting. |
 
@@ -77,6 +78,10 @@ Below the changed files:
 - **Stashes** puts changes away under a name, which Komit can suggest: tracked files, new ones too, or only what is staged. Start with **Stash…** in the **⋯** menu; the card itself is only there while you have stashes. Click a stash to see its files, then apply, pop or drop it. A stash that does not fit is always kept, and a dropped one can be undone.
 - **Conflicts** shows up while a merge, rebase, cherry-pick or revert waits for you. Click a file to resolve it, tick it off, then **Continue**, or **Abort** to go back.
 
+Changed files are grouped by folder. The icon next to **Staged** and **Changes** switches between that tree and a flat list, for the files in a stash too, and so does `komit.panel.fileView`. The arrows beside it collapse or expand every folder at once.
+
+![Changes divided into two commits](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/panel-split.png)
+
 The **Graph** tab shows the history:
 
 - **All branches**, or only yours, with a line in its own color for each. A ring instead of a dot is a commit that is not pushed yet.
@@ -84,7 +89,7 @@ The **Graph** tab shows the history:
 - **Tags** lists your tags. Open it to see which of them the remote has. **Create Tag** makes one at the last commit or at the one you clicked, and can write its message from the commits since the tag before.
 - Pushing and deleting tags always asks first. A tag that the remote has for something else is never replaced, and Komit tells you when pushing one may start a release.
 
-Changed files are grouped by folder. The icon next to **Staged** and **Changes** switches between that tree and a flat list, for the files in a stash too, and so does `komit.panel.fileView`. The arrows beside it collapse or expand every folder at once.
+![The Graph tab with tags and one commit open](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/panel-graph.png)
 
 With several repositories open, a picker at the top says which one you are working on and how many changes each has.
 
@@ -109,7 +114,7 @@ Start a new agent session afterwards. With the repository open in the editor, th
 
 ### You confirm every commit
 
-When an agent wants to commit, the editor shows you the exact message first.
+When an agent wants to commit, the editor shows you the exact message first. For several commits at once, it shows all of them.
 
 ![Confirming a commit an agent asked for](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/agent-commit-confirm.png)
 
@@ -134,6 +139,8 @@ These are user settings, so a repository cannot change them.
 ## Use Komit in the terminal
 
 The same Komit, with no editor open: your settings, API keys and prompts are shared with it.
+
+![Writing a message and committing it from the terminal](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/terminal.png)
 
 | Command | What it does |
 | --- | --- |
@@ -361,6 +368,8 @@ Set `komit.conventionalCommits` to `false`. Messages then follow the style of yo
   "komit.limits.prChangesBullets": [3, 6],
   "komit.limits.bulletChars": 120,
   "komit.limits.subjectChars": 72,
+  "komit.limits.messageChars": 0,          // whole message, 0 means no limit
+  "komit.maxOutputTokens": 512,            // raise it for reasoning models
 
   // Prompt and signature
   "komit.prompt": "",                      // full template override
@@ -416,14 +425,17 @@ No. It sits in your OS keychain and survives restarts. Every editor on the same 
 **I updated from 0.8.0. What happens to my keys?**
 They move to the keychain the first time Komit starts. Each one is copied, read back to make sure, and only then removed from the editor. If the keychain already has a different key for the same provider, that one is used and the editor's copy is left alone. Going back to 0.8.0 means entering the keys again.
 
-**Nothing is staged, so why is the button greyed out?**
-That is deliberate. Stage something first.
+**Nothing is staged, so why is the button in Source Control greyed out?**
+That is deliberate. Stage something first. In the panel, Komit offers to stage everything instead.
 
 **Does it work in an untrusted workspace?**
 Yes, with limits. Hosted and local API providers keep working from your user-level settings. Workspace settings and repo-local instruction files get ignored, and CLI providers are refused, because either would let a repository decide what runs on your machine. AI agents cannot reach Komit in that window either, and get the same limits as [in the terminal](https://github.com/ariefsn/vsce-komit/blob/main/CLI.md#repositories-you-do-not-know). Trust the folder to enable all of it.
 
-**My agent says no editor window has the repository open.**
-Open the repository in the editor, with Komit installed and the folder trusted. After installing or updating Komit, reload windows that were already open.
+**My agent says a commit needs my yes, and that there is nowhere to ask.**
+Open the repository in the editor, with Komit installed and the folder trusted, and let it try again. Or run `komit` in a terminal yourself. After installing or updating Komit, reload windows that were already open.
+
+**The panel says Komit was updated, or does not answer.**
+Run **Developer: Reload Window**. A window keeps the old version until then. For anything else, the refresh button at the top right of the panel loads it again.
 
 **Why is the agent's "Co-Authored-By" line missing from the commit?**
 Trailers come only from `komit.signature`, so agents cannot add their own. Put the line there if you want it.

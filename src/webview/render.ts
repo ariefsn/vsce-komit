@@ -1,5 +1,6 @@
 import { h } from './dom';
 import { captureFocus, restoreFocus } from './focus';
+import { withoutTooltip } from './tooltip';
 import { openTab, store, TABS, type State, type Tab } from './store';
 import { commitView } from './views/commit';
 import { graphView } from './views/graph';
@@ -49,7 +50,7 @@ export function render(): void {
 		page.scrollTop = top;
 	}
 	showTab(aside);
-	restoreFocus(focus);
+	withoutTooltip(() => restoreFocus(focus));
 }
 
 /** The row of tabs scrolls sideways in a narrow panel. The open one has to stay in sight. */

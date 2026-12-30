@@ -1,5 +1,17 @@
 const DELAY_MS = 500;
 
+let quiet = false;
+
+/** For focus that a redraw puts back. The user did not go there, so there is nothing to explain. */
+export function withoutTooltip(work: () => void): void {
+	quiet = true;
+	try {
+		work();
+	} finally {
+		quiet = false;
+	}
+}
+
 /**
  * Tooltips drawn by the panel itself. RSCode shows the name of the panel for
  * every element instead of the element's own title, so `data-tip` stands in.
@@ -30,7 +42,7 @@ export function startTooltips(): void {
 	};
 	document.addEventListener('mouseover', e => consider(e.target, DELAY_MS));
 	document.addEventListener('focusin', e => {
-		if (e.target instanceof Element && e.target.matches(':focus-visible')) {
+		if (!quiet && e.target instanceof Element && e.target.matches(':focus-visible')) {
 			consider(e.target, 0);
 		}
 	});
@@ -38,6 +50,17 @@ export function startTooltips(): void {
 		document.addEventListener(event, hide, true);
 	}
 	document.documentElement.addEventListener('mouseleave', hide);
+	document.addEventListener('mouseout', e => {
+		if (!e.relatedTarget) {
+			hide();
+		}
+	});
+	// What it was about can be gone after a redraw, and then nothing else would take it away.
+	new MutationObserver(() => {
+		if (current && !current.isConnected) {
+			hide();
+		}
+	}).observe(document.getElementById('app')!, { childList: true });
 }
 
 function show(tip: HTMLElement, el: Element): void {

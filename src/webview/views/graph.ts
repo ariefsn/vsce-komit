@@ -57,7 +57,7 @@ function row(commit: Commit, graph: Graph, tags: Tags, lanes: number, busy: bool
 	];
 }
 
-const label = ({ kind, name }: Commit['labels'][number]) => h('span', { class: `label l-${kind}`, title: `${KINDS[kind]}: ${name}` }, name);
+const label = ({ kind, name }: Commit['labels'][number]) => h('span', { class: `ref l-${kind}`, title: `${KINDS[kind]}: ${name}` }, name);
 
 function details(commit: Commit, open: NonNullable<Graph['open']>, tags: Tags, busy: boolean): HTMLElement {
 	const { id, subject, author, time, labels, parents } = commit;
