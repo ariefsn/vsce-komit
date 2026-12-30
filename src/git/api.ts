@@ -33,7 +33,16 @@ export interface GitRepositoryState {
 	readonly mergeChanges: GitChange[];
 	/** Only filled when git.untrackedChanges is "separate"; otherwise they are in workingTreeChanges. */
 	readonly untrackedChanges?: GitChange[];
-	readonly HEAD: { readonly name?: string; readonly commit?: string } | undefined;
+	readonly HEAD: {
+		readonly name?: string;
+		readonly commit?: string;
+		/** Commits only here, and only on the upstream, as of the last fetch. */
+		readonly ahead?: number;
+		readonly behind?: number;
+		/** The remote is "." when the branch follows another local one. */
+		readonly upstream?: { readonly remote: string; readonly name: string };
+	} | undefined;
+	readonly remotes?: { readonly name: string }[];
 	readonly onDidChange: vscode.Event<void>;
 }
 
@@ -47,6 +56,9 @@ export interface GitRepository {
 	/** While a rebase waits, this continues it instead of making a commit of its own. */
 	commit(message: string, options?: { amend?: boolean }): Promise<void>;
 	status(): Promise<void>;
+	/** From the upstream, the way pull.rebase and pull.ff say. */
+	pull(): Promise<void>;
+	fetch(): Promise<void>;
 	push(remote: string, branch: string, setUpstream: boolean): Promise<void>;
 }
 

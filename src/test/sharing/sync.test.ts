@@ -2,6 +2,7 @@ import * as assert from 'assert';
 import { existsSync, lstatSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as vscode from 'vscode';
+import { diffFilters } from '../../core/config';
 import { editorSettings } from '../../core/editor-settings';
 import type { Settings } from '../../core/shared-config';
 import { FakeEditor, temporaryHome, until } from './fixture';
@@ -198,6 +199,8 @@ suite('shared settings', () => {
 			await host.write(keys[1], ['*.x']);
 			assert.deepStrictEqual(host.read()[keys[1]], ['*.x']);
 			assert.ok(!(keys[0] in host.read()));
+			const { excludeGlobs } = diffFilters();
+			assert.ok(excludeGlobs.includes('**/.env') && excludeGlobs.includes('*.x'), 'an extra exclusion keeps the default ones');
 			state.set('komit.syncedSettings', host.read());
 			await host.write(keys[0], ['*.y']);
 			// The editor hides the first one now, which must not pass for a reset.

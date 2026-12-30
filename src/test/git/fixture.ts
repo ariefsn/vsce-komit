@@ -43,6 +43,33 @@ export async function openTestRepository() {
 			writeFileSync(path, body);
 			chmodSync(path, 0o755);
 		},
+		/** A bare repository next to this one, as its origin, and a second clone to push from. */
+		addRemote() {
+			const bare = join(dir, 'origin.git');
+			const other = join(dir, 'other');
+			execFileSync('git', ['init', '-q', '--bare', '-b', 'main', bare]);
+			git('remote', 'add', 'origin', bare);
+			git('push', '-q', '-u', 'origin', 'main');
+			execFileSync('git', ['clone', '-q', bare, other]);
+			const elsewhere = (...args: string[]) => execFileSync('git', [
+				'-c', 'user.name=Other', '-c', 'user.email=o@example.test', '-c', 'commit.gpgsign=false', ...args,
+			], { cwd: other, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+			return {
+				/** Somebody else commits a file and pushes it. */
+				commit(name: string, text: string, branch = 'main') {
+					elsewhere('fetch', '-q');
+					elsewhere('checkout', '-q', '-B', branch, elsewhere('branch', '-r', '--list', `origin/${branch}`) ? `origin/${branch}` : 'origin/main');
+					writeFileSync(join(other, name), text);
+					elsewhere('add', name);
+					elsewhere('commit', '-q', '-m', `their ${name}`);
+					elsewhere('push', '-q', 'origin', branch);
+				},
+				head: (branch = 'main') => execFileSync('git', ['--git-dir', bare, 'rev-parse', '--verify', '-q', `refs/heads/${branch}`], { encoding: 'utf8' }).trim(),
+				has(branch: string) {
+					return execFileSync('git', ['--git-dir', bare, 'branch', '--list', branch], { encoding: 'utf8' }).trim() !== '';
+				},
+			};
+		},
 		removeHooks: () => rmSync(join(cwd, '.git', 'hooks'), { recursive: true, force: true }),
 		/** Answers the next dialogs of this kind, and returns what they said. */
 		answer(dialog: Dialog, react: (buttons: string[]) => string | undefined | Promise<string | undefined>): string[] {

@@ -1,9 +1,9 @@
 import * as vscode from 'vscode';
 import { KomitError } from '../core/errors';
-import { exec } from '../core/exec';
 import type { GitAPI, GitRepository } from './api';
 import { stoppedByHook, withoutHooks } from './hooks';
 import { changeableCommit } from './last-commit';
+import { changeWithGit } from './run';
 import { stagedPaths } from './staging';
 
 export interface CommitOptions {
@@ -15,9 +15,6 @@ export interface CommitOptions {
 
 /** A hook refused, or is broken. The user may want to go on without it. */
 export class HookFailure extends KomitError { }
-
-/** Long enough for the hooks and signing prompts of a slow repository. */
-const TIMEOUT_MS = 15 * 60_000;
 
 /**
  * Commits what is staged through the built-in Git extension, so hooks, signing
@@ -58,13 +55,10 @@ export async function commitStaged(api: GitAPI, repo: GitRepository, text: strin
 /** The Git extension can only pass --no-verify, which still runs prepare-commit-msg. */
 async function commitWithoutHooks(gitPath: string, repo: GitRepository, message: string, amend: boolean): Promise<void> {
 	const strict = vscode.workspace.getConfiguration('git', repo.rootUri).get<boolean>('requireGitUserConfig') ?? true;
-	const result = await withoutHooks(options => exec(gitPath, [
+	await withoutHooks(options => changeWithGit(gitPath, repo.rootUri.fsPath, [
 		...options, ...(strict ? ['-c', 'user.useConfigOnly=true'] : []),
 		'commit', '--quiet', '--file=-', ...(amend ? ['--amend'] : []),
-	], { cwd: repo.rootUri.fsPath, input: message, timeoutMs: TIMEOUT_MS }));
-	if (result.code !== 0) {
-		throw result;
-	}
+	], message));
 	await repo.status();
 }
 

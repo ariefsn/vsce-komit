@@ -51,7 +51,9 @@ export type RepoMessage =
 	| { type: 'open'; path: string; staged: boolean }
 	| { type: 'openFile'; path: string }
 	| { type: 'generate' | 'regenerate' | 'cancel' | 'undoCommit' }
-	| { type: 'commit'; how?: 'amend' | 'noHooks' }
+	| { type: 'commit'; how?: 'amend' | 'noHooks' | 'push' }
+	| { type: 'push' | 'pull' | 'fetch' | 'loadBranches' | 'proposeBranch' | 'cancelProposal' }
+	| { type: 'switchBranch' | 'createBranch'; name: string }
 	| { type: 'base'; value: string }
 	| { type: 'prText'; title: string; body: string; draft: boolean }
 	| { type: 'generatePr' | 'cancelPr' | 'copyTitle' | 'copyBody' | 'openPr' | 'createPr' | 'openUrl' };

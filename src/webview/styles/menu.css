@@ -6,3 +6,5 @@
 .menu button:hover, .menu button:focus { color: var(--vscode-menu-selectionForeground, var(--vscode-list-activeSelectionForeground)); background: var(--vscode-menu-selectionBackground, var(--vscode-list-activeSelectionBackground)); outline: none; }
 .menu button[aria-disabled] { opacity: .5; cursor: default; }
 .menu .line { height: 1px; margin: 4px 0; background: var(--vscode-menu-separatorBackground, var(--vscode-widget-border, currentColor)); }
+.menu-button { position: relative; flex: none; }
+.menu-button .menu { min-width: 150px; }

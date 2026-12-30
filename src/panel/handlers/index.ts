@@ -6,9 +6,10 @@ import { generalHandlers } from './general';
 import { prHandlers } from './pr';
 import { providerHandlers } from './providers';
 import { settingsHandlers } from './settings';
+import { syncHandlers } from './sync';
 
 const globalHandlers: GlobalHandlers = { ...generalHandlers, ...providerHandlers, ...settingsHandlers };
-const repoHandlers: RepoHandlers = { ...commitHandlers, ...prHandlers };
+const repoHandlers: RepoHandlers = { ...commitHandlers, ...prHandlers, ...syncHandlers };
 
 type AnyGlobal = (session: Session, message: Envelope) => unknown;
 type AnyRepo = (session: Session, repo: GitRepository, message: Envelope) => unknown;

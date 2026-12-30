@@ -32,6 +32,9 @@ function receive(next: State): void {
 		return;
 	}
 	noticeAdded(state, next);
+	if (state && (state.root !== next.root || state.branch !== next.branch)) {
+		store.newBranch = undefined;
+	}
 	store.redrawAnyway = false;
 	store.state = next;
 	render();

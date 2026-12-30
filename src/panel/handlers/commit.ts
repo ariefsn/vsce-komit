@@ -37,8 +37,8 @@ export const commitHandlers: RepoHandlers = {
 	generate: (session, repo) => generate(session.context, requireProvider(repo).rootUri),
 	regenerate: (session, repo) => generate(session.context, requireProvider(repo).rootUri, true),
 	cancel: (_session, repo) => tasks.cancel(commitTask(repo.rootUri)),
-	// Anything but the two known words is a plain commit.
-	commit: (session, repo, { how }) => commitFromBox(session.api!, repo, { amend: how === 'amend', noHooks: how === 'noHooks' }),
+	// Anything but the known words is a plain commit.
+	commit: (session, repo, { how }) => commitFromBox(session.api!, repo, { amend: how === 'amend', noHooks: how === 'noHooks', push: how === 'push' }),
 	undoCommit: (session, repo) => undoLastCommit(session.api!, repo),
 };
 

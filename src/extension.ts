@@ -6,6 +6,8 @@ import { getGitAPI, type GitAPI } from './git/api';
 import { resolveRepository } from './git/repositories';
 import { Panel, PANEL_VIEW, PANEL_VIEW_SECONDARY } from './panel/provider';
 import { startSharing } from './shared-setup';
+import { pickBranch } from './ui/branch';
+import { fetchBranches, pullBranch, pushBranch } from './ui/sync';
 import { commitFromBox, runOnRepository, undoLastCommit } from './ui/commit';
 import { configure } from './ui/configure';
 import { connectAgents } from './ui/connect-agents';
@@ -39,6 +41,16 @@ export async function activate(context: vscode.ExtensionContext) {
 			runOnRepository(arg?.rootUri, (api, repo) => commitFromBox(api, repo, { amend: true })).catch(showError)),
 		vscode.commands.registerCommand('komit.commitNoHooks', (arg?: { rootUri?: vscode.Uri }) =>
 			runOnRepository(arg?.rootUri, (api, repo) => commitFromBox(api, repo, { noHooks: true })).catch(showError)),
+		vscode.commands.registerCommand('komit.commitPush', (arg?: { rootUri?: vscode.Uri }) =>
+			runOnRepository(arg?.rootUri, (api, repo) => commitFromBox(api, repo, { push: true })).catch(showError)),
+		vscode.commands.registerCommand('komit.push', (arg?: { rootUri?: vscode.Uri }) =>
+			runOnRepository(arg?.rootUri, pushBranch).catch(showError)),
+		vscode.commands.registerCommand('komit.pull', (arg?: { rootUri?: vscode.Uri }) =>
+			runOnRepository(arg?.rootUri, pullBranch).catch(showError)),
+		vscode.commands.registerCommand('komit.fetch', (arg?: { rootUri?: vscode.Uri }) =>
+			runOnRepository(arg?.rootUri, (_api, repo) => fetchBranches(repo)).catch(showError)),
+		vscode.commands.registerCommand('komit.switchBranch', (arg?: { rootUri?: vscode.Uri }) =>
+			runOnRepository(arg?.rootUri, pickBranch).catch(showError)),
 		vscode.commands.registerCommand('komit.undoCommit', (arg?: { rootUri?: vscode.Uri }) =>
 			runOnRepository(arg?.rootUri, undoLastCommit).catch(showError)),
 		vscode.commands.registerCommand('komit.selectProvider', () => selectProvider().catch(showError)),

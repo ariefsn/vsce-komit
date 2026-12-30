@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { messageChars, signature, styleOptions, ticketFor } from '../core/config';
+import { diffFilters, messageChars, signature, styleOptions, ticketFor } from '../core/config';
 import { KomitError, output } from '../core/errors';
 import type { GitAPI, GitRepository } from '../git/api';
 import { collectContext } from '../git/context';
@@ -28,14 +28,8 @@ export async function writeMessage(
 ): Promise<string | undefined> {
 	const config = vscode.workspace.getConfiguration('komit');
 
-	const excludeGlobs = [
-		...(config.get<string[]>('excludeGlobs') ?? []),
-		...(config.get<string[]>('excludeGlobs.additional') ?? []),
-	];
-
 	const staged = await collectContext(api.git.path, repo, {
-		excludeGlobs,
-		includeGlobs: config.get<string[]>('includeGlobs') ?? [],
+		...diffFilters(),
 		maxDiffBytes: config.get<number>('maxDiffBytes') ?? 60000,
 		recentCommitCount: config.get<number>('recentCommitCount') ?? 10,
 	});

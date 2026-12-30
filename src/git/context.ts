@@ -13,10 +13,12 @@ export interface StagedContext {
 export async function collectContext(
 	gitPath: string,
 	repo: GitRepository,
-	options: { excludeGlobs: string[]; includeGlobs: string[]; maxDiffBytes: number; recentCommitCount: number },
+	options: { excludeGlobs: string[]; includeGlobs: string[]; maxDiffBytes: number; recentCommitCount: number; from?: 'staged' | 'all' },
 ): Promise<StagedContext> {
 	const cwd = repo.rootUri.fsPath;
 	const pathspecs = toPathspecs(options.excludeGlobs);
+	// 'all' also covers what is not staged, but no new files: git diff never shows those.
+	const from = options.from === 'all' ? 'HEAD' : '--cached';
 
 	// Git pathspec has no re-include, and an exclusion always beats a positive
 	// pathspec for the same path. So includeGlobs needs its own pass, which gets
@@ -28,10 +30,10 @@ export async function collectContext(
 		: Promise.resolve('');
 
 	const [stat, rawDiff, extraStat, extraDiff, log, branch] = await Promise.all([
-		runGit(gitPath, cwd, ['diff', '--cached', '--stat', '--', ...pathspecs]),
-		runGit(gitPath, cwd, ['diff', '--cached', '--no-color', '--', ...pathspecs]),
-		extra(['diff', '--cached', '--stat']),
-		extra(['diff', '--cached', '--no-color']),
+		runGit(gitPath, cwd, ['diff', from, '--stat', '--', ...pathspecs]),
+		runGit(gitPath, cwd, ['diff', from, '--no-color', '--', ...pathspecs]),
+		extra(['diff', from, '--stat']),
+		extra(['diff', from, '--no-color']),
 		options.recentCommitCount > 0
 			? runGit(gitPath, cwd, ['log', '-n', String(options.recentCommitCount), '--format=%s']).catch(() => '')
 			: Promise.resolve(''),

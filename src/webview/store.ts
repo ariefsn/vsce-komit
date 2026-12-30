@@ -49,6 +49,8 @@ export const store = {
 	openWhenAdded: false,
 	/** Id of the menu that is open. */
 	menu: undefined as string | undefined,
+	/** The form for a new branch, while it is open. `seen` is the last proposed name it took over. */
+	newBranch: undefined as { name: string; seen: number } | undefined,
 	/** Draws everything again. Set by render.ts, which depends on the views. */
 	redraw: () => { },
 };

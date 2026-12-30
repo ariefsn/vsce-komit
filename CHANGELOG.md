@@ -8,11 +8,13 @@
 - Every commit or pull request an agent asks for is **shown in the editor for you to confirm**, with the exact text. Change this with `komit.agent.commit` and `komit.agent.createPr` (`ask`, `allow` or `never`). Komit refuses if the staged changes are no longer the ones the message was written for
 - **Create the PR or MR** from the PR tab, using `gh` for GitHub and `glab` for GitLab. The branch is pushed first if needed, after the same confirmation. Without either tool you can still generate a description and copy its title and body
 - Edit every provider field in the **Providers** tab: name, base URL, API key, model, max tokens, reasoning effort and message length. API keys are still typed into the editor's own password box and stay in the OS keychain
+- **Push, pull, fetch and branches** in the panel, with the number of commits waiting on each side. Switch to a branch or create one, with a name taken from your changes if you like. Nothing is ever force-pushed, and changes that are in the way go into a stash
 - **Amend, undo and commit without hooks**, from the arrow next to **Commit** and the Command Palette. Amend and undo leave commits alone that are already on a remote. When a hook stops a commit, Komit offers to go on without it
 - **A provider per task**: one for commit messages and one for pull requests, if you want them to differ
 - **Settings are shared between editors** on the same machine, through `~/.komit/config.json`. Change one anywhere and the others follow. An editor that already has different settings asks which to keep, and backs up the rest
 - **API keys moved to the system keychain**, so you enter each one once for all editors. Existing keys are copied, checked, and then removed from the editor's own storage. Version 0.8.0 cannot read them there
 - The privacy notice now also appears before the first pull request description, not only before the first commit message
+- Fix generating with only `komit.excludeGlobs.additional` set, which failed with "not iterable"
 - Existing commands and settings work as before
 - Not tested directly yet: Windows, API keys in a Linux keyring, Gemini CLI, and creating merge requests on a live GitLab server
 

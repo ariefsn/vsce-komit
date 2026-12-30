@@ -10,13 +10,24 @@ export interface MenuItem {
 
 /** A main button with a second one beside it that opens more choices. Undefined draws a line. */
 export function splitButton(id: string, main: HTMLButtonElement, label: string, items: (MenuItem | undefined)[], disabled: boolean): HTMLElement {
+	return withMenu(id, 'split', 'primary more', '▾', label, items, disabled, main);
+}
+
+/** A small button of its own that opens a menu. */
+export function menuButton(id: string, label: string, items: (MenuItem | undefined)[], disabled: boolean): HTMLElement {
+	return withMenu(id, 'menu-button', 'icon', '⋯', label, items, disabled);
+}
+
+function withMenu(
+	id: string, wrapper: string, look: string, sign: string, label: string, items: (MenuItem | undefined)[], disabled: boolean, main?: HTMLElement,
+): HTMLElement {
 	const open = store.menu === id && !disabled;
 	const toggleId = `${id}-more`;
 	const close = () => show(undefined, toggleId);
-	return h('div', { class: 'split', 'data-menu': open },
+	return h('div', { class: wrapper, 'data-menu': open },
 		main,
 		h('button', {
-			type: 'button', id: toggleId, class: 'primary more', disabled, 'aria-label': label, title: label,
+			type: 'button', id: toggleId, class: look, disabled, 'aria-label': label, title: label,
 			'aria-haspopup': 'menu', 'aria-expanded': String(open),
 			onclick: () => open ? close() : show(id, `${id}-item-0`),
 			onkeydown: (e: KeyboardEvent) => {
@@ -25,7 +36,7 @@ export function splitButton(id: string, main: HTMLButtonElement, label: string, 
 					show(id, `${id}-item-0`);
 				}
 			},
-		}, '▾'),
+		}, sign),
 		open && h('div', { class: 'menu', role: 'menu', 'aria-label': label, onkeydown: (e: KeyboardEvent) => move(e, close) },
 			items.map((item, index) => item
 				? h('button', {

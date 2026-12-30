@@ -20,7 +20,7 @@ feat(PAP-51): add commit message generation
 - **API keys live in the OS keychain**: the macOS Keychain, a Linux keyring through `secret-tool`, or a file that Windows encrypts for your account (DPAPI). You set one once and every editor on the machine can use it. Other programs that run as you can ask the system for it too, which editor-only storage makes harder. Without a keychain, a key stays in the editor's own `SecretStorage`. Keys are never written to a settings file or a log, or passed as a program argument.
 - **Secret files are excluded by default.** `.env`, `*.pem`, `*.key`, `id_rsa` and friends never leave your machine. Exclusions only go so far, though. A password pasted into an ordinary source file still gets sent.
 - **AI agents never see your API keys.** They talk to the extension over a local socket that only your user account can open, never over the network. The `komit` command and that socket live in `~/.komit`.
-- **Komit pushes in one case only:** when you create a PR or MR from a branch the remote does not have yet. The confirmation says so first. It never force-pushes.
+- **Komit pushes only when you ask:** with **Push** or **Commit & Push**, or when you create a PR or MR from a branch the remote does not have yet. It asks before a branch goes to a remote for the first time, and it never force-pushes. AI agents can only push as part of a PR you confirm.
 
 ## Getting started
 
@@ -56,11 +56,19 @@ Everything Komit does is in four tabs.
 
 The arrow next to **Commit** has more:
 
+- **Commit & Push** sends the branch right after the commit.
 - **Commit (Amend)** adds what is staged to the last commit. The text in the box becomes its message; an empty box keeps the one it has.
 - **Commit (No Hooks)** skips every Git hook, for when one is broken. `git commit --no-verify` still runs some of them; this does not. Komit offers it when a hook stops a commit. AI agents cannot ask for it.
 - **Undo Last Commit** stages the changes of that commit again and puts its message back in the box.
 
 Amend and undo refuse a commit that is already on a remote, a merge commit, and anything while a merge or rebase is in progress. Komit goes by what your last fetch saw.
+
+The card at the top is for the branch and its remote:
+
+- **Pull** and **Push** show how many commits are waiting. Push never forces: when the remote is ahead, it stops and says so. If a `pre-push` hook is broken, Komit offers to skip it, except where Git LFS needs it.
+- When both sides have new commits, **Pull** follows your `pull.rebase` and `pull.ff` settings, and asks whether to merge or rebase if you have none.
+- Pick a branch from the list to switch, remote ones included, or type a new name to create it. If your changes are in the way, Komit offers to stash them first.
+- The **⋯** menu has **Fetch** and **New Branch…**, which can name the branch after your changes.
 
 Changed files are grouped by folder. The icon next to **Staged** and **Changes** switches between that tree and a flat list, and so does `komit.panel.fileView`. The arrows beside it collapse or expand every folder at once.
 
@@ -120,7 +128,9 @@ The command is at `~/.komit/bin/komit` (`komit.cmd` on Windows). It needs no Nod
   > Write a message from the staged changes. This is what the toolbar button runs.
 - Komit: Regenerate Commit Message
   > Ask again for a different take.
-- Komit: Commit (Amend), Commit (No Hooks), Undo Last Commit
+- Komit: Push, Pull, Fetch, Switch Branch
+  > The same as in the card at the top of the panel.
+- Komit: Commit & Push, Commit (Amend), Commit (No Hooks), Undo Last Commit
   > The same as in the menu next to **Commit**.
 - Komit: Generate PR Description
   > Write a PR title and description for the whole branch.

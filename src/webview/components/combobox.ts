@@ -11,9 +11,16 @@ interface Options {
 	loading?: boolean;
 	problem?: string;
 	disabled?: boolean;
+	/** Shown in the empty search box. */
+	search?: string;
+	/** What the list holds, for its messages. */
+	what?: string;
+	/** How the choice for something typed that is not in the list reads. */
+	custom?: (typed: string) => string;
 	/** Asked to fetch the items, each time the list opens. */
 	onopen: () => void;
-	onpick: (value: string) => void;
+	/** `known` is false for something typed that is not in the list. */
+	onpick: (value: string, known: boolean) => void;
 }
 
 /** The one list that is open. Kept here, because every redraw builds new elements. */
@@ -44,7 +51,7 @@ export function combobox(o: Options): HTMLElement {
 	const listId = `${o.id}-list`;
 	return h('div', { class: 'combo-open' },
 		h('input', {
-			id: o.id, type: 'text', value: query, placeholder: 'Search, or type a name', role: 'combobox', autocomplete: 'off',
+			id: o.id, type: 'text', value: query, placeholder: o.search ?? 'Search, or type a name', role: 'combobox', autocomplete: 'off',
 			'aria-label': o.label, 'aria-expanded': 'true', 'aria-controls': listId,
 			'aria-activedescendant': active >= 0 ? `${listId}-${active}` : undefined,
 			oninput: (e: Event) => {
@@ -71,7 +78,7 @@ export function combobox(o: Options): HTMLElement {
 					e.preventDefault();
 					pick(o, choice);
 				},
-			}, o.items.includes(choice) ? choice : `Use "${choice}"`)),
+			}, o.items.includes(choice) ? choice : o.custom?.(choice) ?? `Use "${choice}"`)),
 			note(o, choices.length)));
 }
 
@@ -83,7 +90,7 @@ function narrow(items: string[], query: string): string[] {
 }
 
 function note(o: Options, shown: number): HTMLElement | false {
-	const text = o.loading ? 'Loading models…'
+	const text = o.loading ? `Loading ${o.what ?? 'models'}…`
 		: o.problem ? `Could not load the list: ${o.problem} You can still type a name.`
 			: shown === 0 ? 'No list available. Type a name and press Enter.' : '';
 	return text !== '' && h('li', { class: 'muted small note-row', role: 'presentation' }, text);
@@ -116,7 +123,7 @@ function show(o: Options): void {
 function pick(o: Options, value: string): void {
 	open = undefined;
 	if (value !== o.value) {
-		o.onpick(value);
+		o.onpick(value, o.items.includes(value));
 	}
 	store.redraw();
 	document.getElementById(o.id)?.focus();

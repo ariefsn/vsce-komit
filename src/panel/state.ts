@@ -6,11 +6,12 @@ import { commitTask, tasks } from '../core/tasks';
 import type { GitChange, GitRepository } from '../git/api';
 import { repoName } from '../git/repositories';
 import { unstagedChanges } from '../git/staging';
+import { upstreamOf } from '../git/sync';
 import { fieldsFor, usesApiKey } from '../providers/fields';
 import { getActiveProfile, getProfiles, ownProfile, type ProviderTask } from '../providers/profiles';
 import type { ProviderProfile } from '../providers/types';
 import { takesModel } from '../providers/cli-model';
-import { isCommitting } from '../ui/commit';
+import { workOf } from '../ui/busy';
 import { describeChanges } from './changes';
 import { fileView } from './file-view';
 import type { Session } from './session';
@@ -44,6 +45,7 @@ export async function buildState(session: Session) {
 		root: session.root,
 		branch: repo?.state.HEAD?.name ?? '',
 		commit: repo && describeCommit(repo, session),
+		sync: repo && describeSync(repo, session),
 		pr: repo && session.pr.describe(repo, session.tab === 'pr'),
 		providers,
 		tasks: { commit: describeTask('commit'), pr: describeTask('pr') },
@@ -78,7 +80,23 @@ function describeCommit(repo: GitRepository, session: Session) {
 		conflicts: repo.state.mergeChanges.length,
 		message: session.lastMessage,
 		generating: tasks.has(commitTask(repo.rootUri)),
-		committing: isCommitting(repo),
+		committing: workOf(repo) === 'commit',
+	};
+}
+
+function describeSync(repo: GitRepository, session: Session) {
+	const { name = '', ahead = 0, behind = 0 } = repo.state.HEAD ?? {};
+	const upstream = upstreamOf(repo);
+	return {
+		busy: workOf(repo),
+		branch: name,
+		ahead,
+		behind,
+		upstream: upstream && `${upstream.remote}/${upstream.name}`,
+		/** On a remote under its own name. Following origin/main does not count. */
+		published: upstream?.name === name,
+		hasRemote: Boolean(repo.state.remotes?.length),
+		branches: session.branches.describe(repo),
 	};
 }
 

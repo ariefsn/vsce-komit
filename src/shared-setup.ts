@@ -17,7 +17,8 @@ export function startSharing(context: vscode.ExtensionContext): void {
 	const keys = new EditorKeys(context.secrets, context.globalState, remote ? undefined : systemKeychain(home), output());
 	useKeys(keys);
 	context.subscriptions.push(keys);
-	if (remote) {
+	// Tests change the settings of the editor they run in, and must not have them put back.
+	if (remote || process.env.KOMIT_SHARING === 'off') {
 		return;
 	}
 

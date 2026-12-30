@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { limits } from '../core/config';
+import { diffFilters, limits } from '../core/config';
 import { KomitError } from '../core/errors';
 import type { GitAPI, GitRepository } from '../git/api';
 import { collectBranchContext } from '../git/context';
@@ -22,11 +22,7 @@ export async function writePrDescription(
 ): Promise<string | undefined> {
 	const config = vscode.workspace.getConfiguration('komit');
 	const branch = await collectBranchContext(api.git.path, repo, base, {
-		excludeGlobs: [
-			...(config.get<string[]>('excludeGlobs') ?? []),
-			...(config.get<string[]>('excludeGlobs.additional') ?? []),
-		],
-		includeGlobs: config.get<string[]>('includeGlobs') ?? [],
+		...diffFilters(),
 		maxDiffBytes: config.get<number>('maxPrDiffBytes') ?? 120000,
 	});
 

@@ -5,32 +5,18 @@ import { type CommitOptions, commitStaged, HookFailure } from '../git/commit';
 import { changeableCommit, undoCommit } from '../git/last-commit';
 import { repoName, resolveRepository } from '../git/repositories';
 import { hasStagedChanges, headCommit, stagedTree } from '../git/staging';
+import { exclusively } from './busy';
 import { offerToStageAll } from './generate-commit';
+import { pushNow } from './sync';
 
-/** Repositories with a commit or undo under way, so a second click does nothing. */
-const busy = new Set<string>();
-const changed = new vscode.EventEmitter<void>();
-export const onDidChangeCommitting = changed.event;
-export const isCommitting = (repo: GitRepository) => busy.has(repo.rootUri.toString());
-
-async function exclusively(repo: GitRepository, work: () => Promise<void>): Promise<void> {
-	const key = repo.rootUri.toString();
-	if (busy.has(key)) {
-		return;
-	}
-	busy.add(key);
-	changed.fire();
-	try {
-		await work();
-	} finally {
-		busy.delete(key);
-		changed.fire();
-	}
+export interface BoxOptions extends CommitOptions {
+	/** Pushes once the commit is made. */
+	push?: boolean;
 }
 
 /** Commits with the text in the commit box. */
-export function commitFromBox(api: GitAPI, repo: GitRepository, options: CommitOptions = {}): Promise<void> {
-	return exclusively(repo, async () => {
+export function commitFromBox(api: GitAPI, repo: GitRepository, options: BoxOptions = {}): Promise<void> {
+	return exclusively(repo, 'commit', async () => {
 		const message = repo.inputBox.value;
 		if (!options.amend) {
 			if (!message.trim()) {
@@ -44,7 +30,7 @@ export function commitFromBox(api: GitAPI, repo: GitRepository, options: CommitO
 	});
 }
 
-async function commit(api: GitAPI, repo: GitRepository, message: string, options: CommitOptions): Promise<void> {
+async function commit(api: GitAPI, repo: GitRepository, message: string, options: BoxOptions): Promise<void> {
 	try {
 		await commitStaged(api, repo, message, options);
 	} catch (error) {
@@ -57,10 +43,16 @@ async function commit(api: GitAPI, repo: GitRepository, message: string, options
 	}
 	const branch = repo.state.HEAD?.name ?? repoName(repo);
 	vscode.window.setStatusBarMessage(options.amend ? `Komit: amended the last commit on ${branch}` : `Komit: committed to ${branch}`, 4000);
+	if (options.push) {
+		await pushNow(api, repo).catch(error => {
+			// The commit is made either way, which the error alone would leave in doubt.
+			throw error instanceof KomitError ? new KomitError(`Committed, but not pushed. ${error.message}`, error.actions, error.details) : error;
+		});
+	}
 }
 
 async function offerWithoutHooks(
-	api: GitAPI, repo: GitRepository, message: string, options: CommitOptions, failure: HookFailure,
+	api: GitAPI, repo: GitRepository, message: string, options: BoxOptions, failure: HookFailure,
 ): Promise<void> {
 	const [skip, details] = ['Commit (No Hooks)', 'Show Details'];
 	const cwd = repo.rootUri.fsPath;
@@ -76,7 +68,7 @@ async function offerWithoutHooks(
 	if (picked !== skip) {
 		return;
 	}
-	await exclusively(repo, async () => {
+	await exclusively(repo, 'commit', async () => {
 		if (await snapshot() !== before) {
 			throw new KomitError('The staged changes or the last commit changed since the hook failed. Nothing was committed; try again.');
 		}
@@ -86,7 +78,7 @@ async function offerWithoutHooks(
 
 /** Takes the last commit back: its changes are staged again and its message is in the box. */
 export function undoLastCommit(api: GitAPI, repo: GitRepository): Promise<void> {
-	return exclusively(repo, async () => {
+	return exclusively(repo, 'commit', async () => {
 		const cwd = repo.rootUri.fsPath;
 		const last = await changeableCommit(api.git.path, cwd, 'undo');
 		const typed = repo.inputBox.value.trim();

@@ -85,6 +85,19 @@ export function defaultMessageChars(scope?: vscode.Uri): number {
 	return positiveInt(config(scope).get<number>('limits.messageChars')) ?? 0;
 }
 
+/** Which files may be sent to a provider. */
+export function diffFilters(): { excludeGlobs: string[]; includeGlobs: string[] } {
+	// With only excludeGlobs.additional set, the editor returns an object that holds it in place of the list.
+	const listed = config().get<unknown>('excludeGlobs');
+	return {
+		excludeGlobs: [
+			...(Array.isArray(listed) ? listed as string[] : config().inspect<string[]>('excludeGlobs')?.defaultValue ?? []),
+			...(config().get<string[]>('excludeGlobs.additional') ?? []),
+		],
+		includeGlobs: config().get<string[]>('includeGlobs') ?? [],
+	};
+}
+
 export function ticketFor(branch: string): string | undefined {
 	return extractTicket(
 		branch,

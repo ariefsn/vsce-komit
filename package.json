@@ -125,6 +125,11 @@
         "enablement": "komit.hasStagedChanges"
       },
       {
+        "command": "komit.commitPush",
+        "title": "Commit & Push",
+        "category": "Komit"
+      },
+      {
         "command": "komit.commitAmend",
         "title": "Commit (Amend)",
         "category": "Komit"
@@ -137,6 +142,26 @@
       {
         "command": "komit.undoCommit",
         "title": "Undo Last Commit",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.push",
+        "title": "Push",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.pull",
+        "title": "Pull",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.fetch",
+        "title": "Fetch",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.switchBranch",
+        "title": "Switch Branch",
         "category": "Komit"
       },
       {

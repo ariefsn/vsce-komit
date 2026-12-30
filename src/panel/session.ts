@@ -5,6 +5,7 @@ import type { GitAPI, GitRepository } from '../git/api';
 import { resolveRepository } from '../git/repositories';
 import type { GlobalMessage, MessageOf, RepoMessage, SettingScope } from './messages';
 import { AgentStore } from './agent-store';
+import { BranchStore } from './branch-store';
 import { ModelStore } from './model-store';
 import { PrStore } from './pr-store';
 
@@ -19,6 +20,7 @@ export class Session {
 	readonly pr: PrStore;
 	readonly models: ModelStore;
 	readonly agents: AgentStore;
+	readonly branches: BranchStore;
 
 	constructor(
 		readonly context: vscode.ExtensionContext,
@@ -29,6 +31,7 @@ export class Session {
 		this.pr = new PrStore(context, api, update);
 		this.models = new ModelStore(keys(), update);
 		this.agents = new AgentStore(update);
+		this.branches = new BranchStore(context, api, update);
 	}
 
 	repo(): GitRepository | undefined {
