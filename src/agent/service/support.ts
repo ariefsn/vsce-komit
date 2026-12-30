@@ -42,7 +42,7 @@ export async function openProvider(
 ): Promise<Provider> {
 	const profile = profileFor(task);
 	if (!profile) {
-		throw new KomitError('Komit has no AI provider yet. Ask the user to add one in the Komit panel, under Providers.');
+		throw new KomitError('Komit has no AI provider yet. Ask the user to add one in the Komit panel, under Providers, or with "komit provider add" in a terminal.');
 	}
 	const provider = await createProvider(profile, keys(), providerTimeoutMs(), repo.rootUri);
 	if (!await acknowledgeDestination(context, provider, task === 'pr' ? 'branch diff and commit messages' : 'staged diff')) {

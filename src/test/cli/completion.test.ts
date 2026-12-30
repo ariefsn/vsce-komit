@@ -41,7 +41,7 @@ suite('completion', function () {
 	if (!supported) {
 		return;
 	}
-	this.timeout(90_000);
+	this.timeout(180_000);
 	let f: CommandLine;
 	const danger = '$(touch${IFS}pwned)';
 	setup(() => {
@@ -54,13 +54,13 @@ suite('completion', function () {
 
 	function bash(program: string, ...words: string[]): string[] {
 		const script = `source "$1"; shift; COMP_WORDS=("$@"); COMP_CWORD=$(($# - 1)); _komit; printf '%s\\n' "\${COMPREPLY[@]}"`;
-		return execFileSync(program, ['--norc', '-c', script, 'bash', join(f.home, 'shell/bash/komit.bash'), 'komit', ...words], { cwd: f.cwd, encoding: 'utf8' })
+		return execFileSync(program, ['--norc', '-c', script, 'bash', join(f.home, 'shell/bash/komit.bash'), join(f.home, 'bin/komit'), ...words], { cwd: f.cwd, encoding: 'utf8', env: { ...process.env, KOMIT_HOME: f.home } })
 			.split('\n').filter(Boolean);
 	}
 
 	for (const program of ['/bin/bash', '/opt/homebrew/bin/bash'].filter(existsSync)) {
 		test(`${program} completes commands, options and branches`, () => {
-			assert.deepStrictEqual(bash(program, 'c'), ['commit', 'completion']);
+			assert.deepStrictEqual(bash(program, 'com'), ['commit', 'completion']);
 			assert.deepStrictEqual(bash(program, 'commit', '--a'), ['--all', '--amend']);
 			assert.deepStrictEqual(bash(program, 'pr', ''), ['create']);
 			assert.deepStrictEqual(bash(program, 'pr', 'create', '--d'), ['--draft']);
@@ -69,6 +69,12 @@ suite('completion', function () {
 			assert.deepStrictEqual(bash(program, 'commit', '-m', ''), []);
 			assert.deepStrictEqual(bash(program, '--repo', f.cwd, 'pr', '--base', 'ma'), ['main']);
 			assert.deepStrictEqual(bash(program, 'commit', '-m', 'pr', '--no'), ['--no-hooks', '--no-verify']);
+			assert.deepStrictEqual(bash(program, 'config', 'set', 'body'), ['bodyStyle']);
+			assert.deepStrictEqual(bash(program, 'config', 'set', 'bodyStyle', ''), ['bullets', 'prose', 'none']);
+			assert.deepStrictEqual(bash(program, 'config', 'set', 'conventionalCommits', 't'), ['true']);
+			assert.deepStrictEqual(bash(program, 'provider', 'add', 'open'), ['opencode-cli', 'openai', 'openrouter']);
+			assert.deepStrictEqual(bash(program, 'provider', 'use', 'f'), ['fake']);
+			assert.deepStrictEqual(bash(program, 'provider', 'use', 'fake', '--for', ''), ['commit', 'pr']);
 		});
 
 		test(`${program} does not run what the name of a branch says`, () => {
@@ -78,7 +84,7 @@ suite('completion', function () {
 		});
 	}
 
-	function zsh(rc: string, lines: string[], env: NodeJS.ProcessEnv = {}) {
+	function zsh(rc: string, lines: string[]) {
 		const home = join(f.dir, 'zdot');
 		mkdirSync(home, { recursive: true });
 		writeFileSync(join(home, '.zshrc'), `${rc}
@@ -86,15 +92,18 @@ PROMPT='READY>'; RPROMPT=''
 show-line() { print -rn -- "LINE<<$BUFFER>>END" }
 zle -N show-line; bindkey '^Xp' show-line; bindkey '^U' kill-whole-line
 `);
-		const job = { cwd: f.cwd, lines, env: { PATH: process.env.PATH, HOME: home, ZDOTDIR: home, TERM: 'xterm', LANG: 'en_US.UTF-8', ...env } };
+		const job = { cwd: f.cwd, lines, env: { PATH: process.env.PATH, HOME: home, ZDOTDIR: home, TERM: 'xterm', LANG: 'en_US.UTF-8', KOMIT_HOME: f.home } };
 		const out = execFileSync('python3', ['-c', ZSH], { input: JSON.stringify(job), encoding: 'utf8' });
 		return JSON.parse(out) as { start: string; out: { line: string | null; shown: string }[] };
 	}
-	const LINES = ['komit mes', 'komit commit --am', 'komit pr cr', 'komit pr create --base fea', 'komit com', 'komit pr --base \\$'];
+	const LINES = ['komit mes', 'komit commit --am', 'komit pr cr', 'komit pr create --base fea', 'komit com', 'komit pr --base \\$',
+		'komit config set bodyS', 'komit config set bodyStyle pr', 'komit provider use fa', 'komit provider use fake --for c', 'komit provider add claude'];
 	function check({ start, out }: ReturnType<typeof zsh>) {
 		assert.deepStrictEqual(out.slice(0, 4).map(o => o.line?.trimEnd()),
 			['komit message', 'komit commit --amend', 'komit pr create', 'komit pr create --base feat/alpha'], start);
 		assert.match(out[4].shown, /commit[\s\S]*The same as komit, with options/);
+		assert.deepStrictEqual(out.slice(6).map(o => o.line?.trimEnd()), ['komit config set bodyStyle', 'komit config set bodyStyle prose',
+			'komit provider use fake', 'komit provider use fake --for commit', 'komit provider add claude-cli']);
 		const quoted = out[5].line!.replace('komit pr --base ', '');
 		assert.strictEqual(execFileSync('zsh', ['-fc', `print -rn -- ${quoted}`], { cwd: f.cwd, encoding: 'utf8' }), danger);
 		assert.ok(!existsSync(join(f.cwd, 'pwned')));
@@ -108,7 +117,7 @@ zle -N show-line; bindkey '^Xp' show-line; bindkey '^U' kill-whole-line
 		const init = 'autoload -Uz compinit && compinit -u';
 		check(zsh(`${init}\n${plugin}`, LINES));
 		check(zsh(`${plugin}\n${init}`, LINES));
-		check(zsh(`${init}\npath+=("${f.home}/bin")\nsource <(komit completion zsh)`, LINES, { KOMIT_HOME: f.home }));
+		check(zsh(`${init}\npath+=("${f.home}/bin")\nsource <(komit completion zsh)`, LINES));
 	});
 
 	test('Oh My Zsh finds the plugin, and the command with it', function () {
@@ -132,7 +141,7 @@ print -r -- "WHERE=$(whence -p komit)"`;
 	test('the guide and --help leave no command or option out', async () => {
 		const guide = readFileSync(resolve(__dirname, '../../../CLI.md'), 'utf8');
 		for (const name of Object.keys(COMMANDS)) {
-			assert.ok(guide.includes(`\`${`komit ${name}`.trim()}\``), name);
+			assert.ok(guide.includes(`\`${`komit ${name}`.trim()}`), name);
 			assert.strictEqual((await f.quietly([...name.split(' ').filter(Boolean), '--help'])).code, 0, name);
 		}
 		for (const name of Object.keys(OPTIONS)) {

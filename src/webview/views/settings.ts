@@ -12,6 +12,7 @@ export function settingsView(state: State) {
 			select([['user', 'All my projects'], ['workspace', 'This workspace only']], state.settingScope,
 				value => act({ type: 'settingScope', value }), { id: 'scope' })),
 		...groups(state.settings ?? []),
+		button('Install the terminal command', { type: 'command', value: 'komit.installCommand' }, { class: 'secondary', title: 'Makes komit work in every terminal' }),
 		button('Open settings', { type: 'command', value: 'komit.openSettings' }, { class: 'secondary' }),
 		h('div', { class: 'row' },
 			button('Show Git output', { type: 'command', value: 'git.showOutput' }, { class: 'secondary grow', title: 'What the editor ran, and what git said' }),

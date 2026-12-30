@@ -27,7 +27,7 @@ export class CliKeys {
 	}
 
 	async has(id: string): Promise<boolean> {
-		return Boolean(await this.get(id));
+		return Boolean(await this.keychain.get(id));
 	}
 
 	store(id: string, key: string): Promise<void> {
@@ -41,7 +41,7 @@ export class CliKeys {
 	/** Adds the likely reason when a provider turned a request without a key down. */
 	explain(message: string): string {
 		return this.missing && /\bkey\b|401|403|unauthori[sz]ed|authenticat/i.test(message)
-			? `${message}\nThere is no API key for this provider in the system keychain. Enter it in the Komit panel, or set KOMIT_API_KEY.`
+			? `${message}\nThere is no API key for this provider in the system keychain. Enter it with "komit provider key" or in the Komit panel, or set KOMIT_API_KEY.`
 			: message;
 	}
 }

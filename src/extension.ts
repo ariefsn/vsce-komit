@@ -16,6 +16,7 @@ import { configure } from './ui/configure';
 import { connectAgents } from './ui/connect-agents';
 import { generate } from './ui/generate-commit';
 import { generatePr } from './ui/generate-pr';
+import { installCommand } from './ui/install-command';
 import { manageProviders } from './ui/manage';
 import { editPrompt } from './ui/prompt-editor';
 import { selectModel, selectProvider } from './ui/select';
@@ -81,6 +82,7 @@ export async function activate(context: vscode.ExtensionContext) {
 			editSignature(gitPath, currentRepoRoot()).catch(showError)),
 		vscode.commands.registerCommand('komit.configure', () => configure().catch(showError)),
 		vscode.commands.registerCommand('komit.connectAgents', () => connectAgents().catch(showError)),
+		vscode.commands.registerCommand('komit.installCommand', () => installCommand().catch(showError)),
 		vscode.commands.registerCommand('komit.openPanel', () => vscode.commands.executeCommand(
 			`${hasSecondarySidebar() ? PANEL_VIEW_SECONDARY : PANEL_VIEW}.focus`)),
 	);

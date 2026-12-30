@@ -11,8 +11,12 @@ master, slave = pty.openpty()
 def own():
     os.setsid()
     fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
-child = subprocess.Popen(job['command'], cwd=job['cwd'], env=job['env'], stdin=slave, stderr=slave, stdout=subprocess.PIPE, preexec_fn=own, pass_fds=[slave])
+piped = job.get('input')
+child = subprocess.Popen(job['command'], cwd=job['cwd'], env=job['env'], stdin=slave if piped is None else subprocess.PIPE, stderr=slave, stdout=subprocess.PIPE, preexec_fn=own, pass_fds=[slave])
 os.close(slave)
+if piped is not None:
+    child.stdin.write(piped.encode())
+    child.stdin.close()
 seen, out, start, steps, end, late = '', b'', 0, job['steps'], time.time() + 25, False
 pipe = child.stdout.fileno()
 open_fds = [master, pipe]
@@ -140,12 +144,13 @@ export function commandLine() {
 		/** Without a terminal, as a script or an agent runs it. */
 		quietly: (args: string[], env: NodeJS.ProcessEnv = {}, input = '') =>
 			run(runtime, [agent, ...args], environment(env), input),
-		/** With a person at the keyboard. */
-		async typing(args: string[], steps: Step[], env: NodeJS.ProcessEnv = {}): Promise<Outcome> {
-			const job = { command: [runtime, agent, ...args], cwd, env: environment(env), steps };
+		/** With a person at the keyboard. `input` is piped in instead, as a password manager does. */
+		async typing(args: string[], steps: Step[], env: NodeJS.ProcessEnv = {}, input?: string): Promise<Outcome> {
+			const job = { command: [runtime, agent, ...args], cwd, env: environment(env), steps, input };
 			const { out, err } = await run('python3', ['-c', TERMINAL], process.env, JSON.stringify(job));
 			return out ? JSON.parse(out) as Outcome : { code: -1, out, err, left: steps.length, late: true };
 		},
+		config: () => JSON.parse(readFileSync(join(home, 'config.json'), 'utf8')) as Record<string, unknown>,
 		remove: () => rmSync(dir, { recursive: true, force: true }),
 	};
 }

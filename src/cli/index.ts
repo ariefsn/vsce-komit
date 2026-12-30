@@ -11,7 +11,9 @@ import { useKeys } from '../core/keys';
 import { isPerson, requirePerson } from './caller';
 import { pushCommand, undoCommand } from './commands/branch';
 import { commitCommand, messageCommand, stageTracked } from './commands/commit';
+import { configCommand } from './commands/config';
 import { createPrCommand, prCommand } from './commands/pr';
+import { providerCommand } from './commands/provider';
 import { type Desk, Stopped } from './commands/shared';
 import { bashCompletion, COMPLETION_SETUP, zshCompletion } from './completion';
 import { nobody, terminal, throughAgent } from './dialogs';
@@ -33,12 +35,12 @@ const keys = new CliKeys(systemKeychain(home), process.env.KOMIT_API_KEY?.trim()
 const cancelled = new CancellationTokenSource();
 
 async function main(argv: string[]): Promise<void> {
-	const { command, values } = readOptions(argv);
+	const { command, args, values } = readOptions(argv);
 	if (values.version) {
 		return result(KOMIT_VERSION);
 	}
 	const person = isPerson();
-	if (values.help || (!command && !person)) {
+	if (values.help || (!command && !person) || command === 'config' || command === 'provider') {
 		return result(command ? help(command) : `Komit ${KOMIT_VERSION}\n\n${help('')}`);
 	}
 	if (command.startsWith('completion')) {
@@ -46,6 +48,13 @@ async function main(argv: string[]): Promise<void> {
 	}
 
 	const path = resolve(values.repo ?? '.');
+	const [group, action] = command.split(' ');
+	if (group === 'config' || group === 'provider') {
+		cleanUp();
+		return inSession({ home, dialogs: terminal }, () => group === 'config'
+			? configCommand(action, args, values.json === true)
+			: providerCommand(action, args[0], values));
+	}
 	const context = await prepare(person);
 	if (command === 'mcp') {
 		return serveMcp(KOMIT_VERSION, server => {
@@ -89,22 +98,26 @@ function stopOnInterrupt(): void {
 	});
 }
 
+/** For whatever Komit starts, or reads. */
+function cleanUp(): void {
+	useKeys(keys);
+	// Neither is for other programs: hooks, editors, agents.
+	delete process.env.KOMIT_API_KEY;
+	delete process.env.ELECTRON_RUN_AS_NODE;
+	// An AI CLI started inside the repository would follow the settings and hooks it finds there.
+	process.chdir(homedir());
+}
+
 async function prepare(person: boolean): Promise<vscode.ExtensionContext> {
 	const git = await findBinary('git');
 	if (!git) {
 		throw new Error('Git was not found on PATH.');
 	}
 	useGit(git);
-	useKeys(keys);
-	// None of these are for the programs Komit starts: hooks, editors, agents.
-	delete process.env.KOMIT_API_KEY;
-	delete process.env.ELECTRON_RUN_AS_NODE;
+	cleanUp();
 	if (person) {
 		process.env.GIT_TERMINAL_PROMPT ??= '1';
 	}
-	// An AI CLI started inside the repository would follow the settings and hooks it finds there.
-	process.chdir(homedir());
-
 	const state = new FileState(home);
 	return { globalState: state, workspaceState: state } as unknown as vscode.ExtensionContext;
 }

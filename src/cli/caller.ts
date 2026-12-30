@@ -17,6 +17,17 @@ export function isPerson(): boolean {
 	return Boolean(process.stdin.isTTY && process.stderr.isTTY) && !agentMark(process.env);
 }
 
+/**
+ * For what changes settings and keys. Like a person at the keyboard, except that
+ * stdin may be a pipe, which is how a password manager hands over a key.
+ */
+export function requireOwner(what: string): void {
+	const mark = agentMark(process.env);
+	if (mark || !process.stderr.isTTY) {
+		throw new Error(`${what} is only for you, in a terminal.${mark ? ` This one belongs to an AI agent: ${mark} is set.` : ''}`);
+	}
+}
+
 /** For a command that only a person may give. */
 export function requirePerson(what: string): void {
 	if (!isPerson()) {

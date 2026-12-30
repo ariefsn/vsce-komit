@@ -15,13 +15,18 @@ export interface NewProvider {
 
 /** Saves a new profile and makes it the active one. */
 export async function addProvider(options: NewProvider, keys: KeyStore): Promise<ProviderProfile> {
-	const profile = options.preset ? fromPreset(options.preset) : custom(options);
+	const profile = newProfile(options);
 	const key = options.apiKey?.trim();
 	if (key && usesApiKey(profile.type)) {
 		await keys.store(profile.id, key);
 	}
 	await saveProfile(profile, true);
 	return profile;
+}
+
+/** Ready to be saved, under an id that is still free. */
+export function newProfile(options: NewProvider): ProviderProfile {
+	return options.preset ? fromPreset(options.preset) : custom(options);
 }
 
 function fromPreset(id: string): ProviderProfile {

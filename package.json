@@ -249,6 +249,11 @@
         "command": "komit.connectAgents",
         "title": "Connect AI Agents",
         "category": "Komit"
+      },
+      {
+        "command": "komit.installCommand",
+        "title": "Install 'komit' Command in PATH",
+        "category": "Komit"
       }
     ],
     "viewsContainers": {

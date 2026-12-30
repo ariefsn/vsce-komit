@@ -7,7 +7,17 @@ export interface Option {
 	about: string;
 	short?: string;
 	/** What the value is, for an option that takes one. */
-	value?: 'path' | 'text' | 'branch' | 'draft';
+	value?: 'path' | 'text' | 'branch' | 'draft' | 'number' | 'task' | 'effort';
+	/** The only values it takes. */
+	choices?: string[];
+}
+
+export interface Argument {
+	/** What it is, which is also how the shells know what to offer. */
+	kind: 'setting' | 'value' | 'provider' | 'preset';
+	optional?: boolean;
+	/** Takes every word that follows. */
+	many?: boolean;
 }
 
 export interface Command {
@@ -15,6 +25,8 @@ export interface Command {
 	options: string[];
 	/** Words that can follow, such as `create` after `pr`. */
 	next?: string[];
+	/** What follows the command itself. */
+	args?: Argument[];
 	more?: string;
 	examples?: string[];
 }
@@ -32,6 +44,15 @@ export const OPTIONS = {
 	title: { value: 'text', about: 'Use this title' },
 	body: { value: 'text', about: 'Use this description' },
 	draft: { about: 'Open it as a draft' },
+	name: { value: 'text', about: 'Name of the provider' },
+	url: { value: 'text', about: 'Base URL of its API' },
+	model: { value: 'text', about: 'Model it uses' },
+	'max-tokens': { value: 'number', about: 'Output token budget' },
+	'reasoning-effort': { value: 'effort', choices: ['low', 'medium', 'high'], about: 'How much a reasoning model thinks' },
+	'message-chars': { value: 'number', about: 'Most characters in a commit message, 0 for no limit' },
+	for: { value: 'task', choices: ['commit', 'pr'], about: 'Only for commit messages, or only for pull requests' },
+	remove: { about: 'Remove the stored key' },
+	ids: { about: 'Print only the ids' },
 	id: { value: 'draft', about: 'Use a draft that an editor window has made' },
 	json: { about: 'Print the result as JSON' },
 	help: { short: 'h', about: 'Show help' },
@@ -84,6 +105,59 @@ export const COMMANDS: Record<string, Command> = {
 		more: 'Needs gh for GitHub or glab for GitLab, logged in. Shows the text first, and pushes the branch if needed. Prints the link.',
 		examples: ['komit pr create', 'komit pr create --draft --base develop'],
 	},
+	config: {
+		about: 'Show and change your settings',
+		options: [],
+		next: ['list', 'get', 'set', 'unset'],
+		more: 'These are the settings of the Komit panel. An open editor follows a change right away.',
+		examples: ['komit config list', 'komit config set bodyStyle prose', 'komit config unset bodyStyle'],
+	},
+	'config list': { about: 'Show every setting. A star marks what you changed', options: ['json'] },
+	'config get': { about: 'Print one setting', options: ['json'], args: [{ kind: 'setting' }], examples: ['komit config get language'] },
+	'config set': {
+		about: 'Change a setting for all your projects',
+		options: [],
+		args: [{ kind: 'setting' }, { kind: 'value', many: true }],
+		more: 'A list takes each item as a word of its own, and replaces what was there. Use - to read the value from stdin, for a long prompt.',
+		examples: ['komit config set language Indonesian', 'komit config set limits.bodyBullets 2-4', "komit config set excludeGlobs.additional '**/*.svg' '**/fixtures/**'", 'komit config set prompt - < prompt.md'],
+	},
+	'config unset': { about: 'Go back to the default', options: [], args: [{ kind: 'setting' }] },
+	provider: {
+		about: 'Show, add and change AI providers',
+		options: [],
+		next: ['list', 'add', 'edit', 'use', 'key', 'remove'],
+		examples: ['komit provider add', 'komit provider list', 'komit provider use openai'],
+	},
+	'provider list': { about: 'Show your providers. A star marks the active one', options: ['ids', 'json'] },
+	'provider add': {
+		about: 'Add a provider and make it the active one',
+		options: ['name', 'url', 'model'],
+		args: [{ kind: 'preset', optional: true }],
+		more: 'Asks for what it needs. With --name and --url it adds any OpenAI-compatible API. The key is typed where nobody can see it, or read from stdin.',
+		examples: ['komit provider add', 'komit provider add claude-cli', 'pass show openai | komit provider add openai --model gpt-5-mini', 'komit provider add --name Gateway --url https://example.com/v1'],
+	},
+	'provider edit': {
+		about: 'Change a provider',
+		options: ['name', 'url', 'model', 'max-tokens', 'reasoning-effort', 'message-chars'],
+		args: [{ kind: 'provider' }],
+		more: 'An empty value goes back to the default.',
+		examples: ['komit provider edit openai --model gpt-5-mini', 'komit provider edit openai --max-tokens ""'],
+	},
+	'provider use': {
+		about: 'Make a provider the active one',
+		options: ['for'],
+		args: [{ kind: 'provider', optional: true }],
+		more: 'With --for it is used for just that. Leave the provider out then to follow the active one again.',
+		examples: ['komit provider use openai', 'komit provider use claude-cli --for pr', 'komit provider use --for pr'],
+	},
+	'provider key': {
+		about: 'Set or remove the API key of a provider',
+		options: ['remove'],
+		args: [{ kind: 'provider' }],
+		more: 'The key goes to the system keychain. Type it where nobody can see it, or pipe it in. It is never an argument, because other programs can read those.',
+		examples: ['komit provider key openai', 'pass show openai | komit provider key openai'],
+	},
+	'provider remove': { about: 'Remove a provider and its API key', options: [], args: [{ kind: 'provider' }] },
 	completion: {
 		about: 'Set up completion with Tab for bash, zsh and Oh My Zsh',
 		options: [],

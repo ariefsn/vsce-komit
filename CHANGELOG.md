@@ -12,6 +12,7 @@
 - **Discard, stashes and conflicts** in the panel. Discarding asks first and can be undone, a stash is only dropped once its changes are safely back, and a merge or rebase that stops on conflicts can be resolved, continued or aborted there
 - **Amend, undo and commit without hooks**, from the arrow next to **Commit** and the Command Palette. Amend and undo leave commits alone that are already on a remote. When a hook stops a commit, Komit offers to go on without it
 - **Use Komit in the terminal**, with no editor open. `komit` writes a message and commits it after you agree, and there are commands to amend, undo, push and create a PR. It uses the settings and API keys of your editors. AI agents can write messages without an editor too, and commit once you confirm through the agent
+- **Settings, providers and API keys from the terminal**, with `komit config` and `komit provider`. Open editors follow along. **Komit: Install 'komit' Command in PATH** makes the command work everywhere
 - **Completion with Tab** for that command in bash, zsh and Oh My Zsh: commands, options and branches. See the [command line guide](https://github.com/ariefsn/vsce-komit/blob/main/CLI.md)
 - **A provider per task**: one for commit messages and one for pull requests, if you want them to differ
 - **Settings are shared between editors** on the same machine, through `~/.komit/config.json`. Change one anywhere and the others follow. An editor that already has different settings asks which to keep, and backs up the rest

@@ -1,20 +1,44 @@
-import { type Command, COMMANDS, type Option, type OptionName, OPTIONS } from './commands';
+import { FORM_SETTINGS, type Setting, SETTINGS } from '../core/settings-table';
+import { CLI_PRESETS, HOSTED_PRESETS } from '../providers/presets';
+import { type Argument, type Command, COMMANDS, type Option, type OptionName, OPTIONS } from './commands';
 
 const option = (name: string): Option => OPTIONS[name as OptionName];
 const flags = (names: string[]) => names.flatMap(name => [...(option(name).short ? [`-${option(name).short}`] : []), `--${name}`]);
 /** Commands of one word; `pr create` belongs to `pr`. */
 const first = Object.entries(COMMANDS).filter(([name]) => name && !name.includes(' '));
 
+/** The settings `komit config` knows. */
+export const CONFIG_SETTINGS = [...FORM_SETTINGS, ...SETTINGS.filter(s => s.key.startsWith('agent.'))];
+const PRESETS = [...CLI_PRESETS, ...HOSTED_PRESETS];
+const valuesOf = (setting: Setting) => setting.type === 'boolean' ? ['true', 'false'] : setting.values ?? [];
+
 /** Single quotes for the shell. */
 const quote = (text: string) => `'${text.replace(/'/g, `'\\''`)}'`;
+
+function bashWords({ kind }: Argument): string {
+	switch (kind) {
+		case 'setting': return `words=${quote(CONFIG_SETTINGS.map(s => s.key).join(' '))}`;
+		case 'preset': return `words=${quote(PRESETS.map(p => p.id).join(' '))}`;
+		case 'provider': return 'providers=yes';
+		default: return 'words=\'\'';
+	}
+}
 
 /** Works with the bash 3.2 that comes with macOS. */
 export function bashCompletion(): string {
 	const taking = (value: Option['value']) => Object.keys(OPTIONS).filter(name => option(name).value === value);
+	const choosing = Object.keys(OPTIONS).filter(name => option(name).choices);
 	const others = flags(Object.keys(OPTIONS).filter(name => option(name).value && !['path', 'branch'].includes(option(name).value!)));
-	const cases = Object.entries(COMMANDS).map(([name, { options, next = [] }]) => {
-		const words = name ? next : first.map(([word]) => word);
-		return `		${quote(name)}) words=${quote(words.join(' '))}; options=${quote(flags([...options, 'help', ...(name ? [] : ['version'])]).join(' '))} ;;`;
+	const free = others.filter(flag => !choosing.some(name => flag === `--${name}`));
+	const cases = Object.entries(COMMANDS).flatMap(([name, { options, next = [], args = [] }]) => {
+		const own = `options=${quote(flags([...options, 'help', ...(name ? [] : ['version'])]).join(' '))}`;
+		const words = args.length ? bashWords(args[0]) : `words=${quote((name ? next : first.map(([word]) => word)).join(' '))}`;
+		return [
+			`		${quote(name)}) ${words}; ${own} ;;`,
+			...(name === 'config set' ? CONFIG_SETTINGS.filter(s => valuesOf(s).length).map(s =>
+				`		${quote(`${name} ${s.key}`)}) words=${quote(valuesOf(s).join(' '))}; ${own} ;;`) : []),
+			...(args.length ? [`		${quote(`${name} `)}*) ${own} ;;`] : []),
+		];
 	});
 	return `# Completion of the komit command for bash. Made by Komit; changes are overwritten.
 
@@ -27,7 +51,7 @@ _komit() {
 		prev="\${COMP_WORDS[COMP_CWORD-2]}"
 	fi
 
-	local command='' repo='.' words='' options='' word i
+	local command='' repo='.' words='' options='' providers='' word i
 	for ((i = 1; i < COMP_CWORD; i++)); do
 		word="\${COMP_WORDS[i]}"
 		case "$word" in
@@ -58,15 +82,24 @@ _komit() {
 				[[ $word == "$cur"* ]] && COMPREPLY+=("$(printf '%q' "$word")")
 			done < <(git -C "$repo" for-each-ref --format='%(refname:short)' refs/heads refs/remotes 2>/dev/null)
 			return ;;
-		${others.join('|')})
+${choosing.map(name => `		--${name}) words=${quote(option(name).choices!.join(' '))} ;;`).join('\n')}
+		${free.join('|')})
 			return ;;
 	esac
 
-	case "$command" in
+	if [[ -z $words ]]; then
+		case "$command" in
 ${cases.join('\n')}
-	esac
-	if [[ $cur == -* ]]; then
-		words="$options"
+		esac
+		if [[ $cur == -* ]]; then
+			words="$options" providers=''
+		fi
+	fi
+	if [[ -n $providers ]]; then
+		while IFS= read -r word; do
+			[[ -n $word && $word == "$cur"* ]] && COMPREPLY+=("$(printf '%q' "$word")")
+		done < <("\${COMP_WORDS[0]/#\~/$HOME}" provider list --ids 2>/dev/null)
+		return
 	fi
 	while IFS= read -r word; do
 		COMPREPLY+=("$word")
@@ -79,18 +112,21 @@ complete -F _komit komit
 
 /** Everything _arguments needs to know about one option. */
 function zshOption(name: string): string {
-	const { short, value, about } = option(name);
-	const action = { path: '_files -/', branch: '_komit_branches', text: ' ', draft: ' ' };
-	const rest = `[${about.replace(/[[\]\\]/g, '\\$&')}]${value ? `:${value}:${action[value]}` : ''}`;
+	const { short, value, about, choices } = option(name);
+	const action = value === 'path' ? '_files -/' : value === 'branch' ? '_komit_branches' : choices ? `(${choices.join(' ')})` : ' ';
+	const rest = `[${about.replace(/[[\]\\]/g, '\\$&')}]${value ? `:${value}:${action}` : ''}`;
 	const long = `--${name}${value ? '=' : ''}`;
 	return short
 		? `'(-${short} --${name})'{-${short}${value ? '+' : ''},${long}}${quote(rest)}`
 		: quote(long + rest);
 }
 
-function zshCommand(name: string, { options, next }: Command, indent: string): string {
+function zshCommand(name: string, { options, next, args = [] }: Command, indent: string): string {
 	const line = (text: string) => `${indent}	${text}`;
-	const own = [...options, 'help'].map(zshOption);
+	const own = [
+		...[...options, 'help'].map(zshOption),
+		...args.map(({ kind, many }, i) => quote(`${many ? '*' : i + 1}:${kind}:_komit_${kind}s`)),
+	];
 	if (!next) {
 		return `${indent}_arguments -s \\\n${own.map(line).join(' \\\n')}`;
 	}
@@ -116,6 +152,36 @@ _komit_branches() {
 	local repo=\${opt_args[--repo]:-.}
 	branches=(\${(f)"$(git -C \${~\${(Q)repo}} for-each-ref --format='%(refname:short)' refs/heads refs/remotes 2>/dev/null)"})
 	compadd -a branches
+}
+
+_komit_settings() {
+	local -a settings
+	settings=(
+${CONFIG_SETTINGS.map(s => `		${quote(`${s.key}:${s.label.replace(/:/g, '\\:')}`)}`).join('\n')}
+	)
+	_describe -t settings setting settings
+}
+
+# The setting comes right before, or a few words back for a list.
+_komit_values() {
+	case $words[2] in
+${CONFIG_SETTINGS.filter(s => valuesOf(s).length).map(s => `		${s.key}) compadd -- ${valuesOf(s).join(' ')} ;;`).join('\n')}
+		*) _message value ;;
+	esac
+}
+
+_komit_presets() {
+	local -a presets
+	presets=(
+${PRESETS.map(p => `		${quote(`${p.id}:${p.label}`)}`).join('\n')}
+	)
+	_describe -t presets 'kind of provider' presets
+}
+
+_komit_providers() {
+	local -a ids
+	ids=(\${(f)"$(command komit provider list --ids 2>/dev/null)"})
+	compadd -a ids
 }
 
 _komit() {

@@ -6,17 +6,23 @@
 - [Everyday use](#everyday-use)
 - [Commands](#commands)
 - [Options](#options)
+- [Settings](#settings)
+- [Providers](#providers)
 - [Scripts](#scripts)
 - [Who can commit what](#who-can-commit-what)
 - [Repositories you do not know](#repositories-you-do-not-know)
-- [Settings and files](#settings-and-files)
+- [Environment and files](#environment-and-files)
 - [When something goes wrong](#when-something-goes-wrong)
 
 ## Install
 
-Install the Komit extension and open the editor once. It puts the command at `~/.komit/bin/komit` (`komit.cmd` on Windows), and updates it together with the extension. It runs on the editor's own runtime, so you need no Node.js.
+Install the Komit extension and open the editor once. It puts the command at `~/.komit/bin/komit` (`komit.cmd` on Windows), and updates it together with the extension. It runs on the editor's own runtime, so you need no Node.js. If you remove that editor later, the command goes on with Node.js 18 or newer when you have it.
 
 Then make it available as `komit`, with completion of commands, options and branches when you press Tab. Pick your shell, and open a new terminal afterwards. `komit completion` prints these steps too.
+
+### From the editor
+
+Run **Komit: Install 'komit' Command in PATH**. It shows the link it will create, in `~/.local/bin` or `/usr/local/bin`, and asks first. Run it again to remove the link. This gives you the command without completion; the steps below give you both.
 
 ### Oh My Zsh
 
@@ -106,6 +112,8 @@ Committed 1f3a9c2 on feat/discount-codes
 | `komit push` | Pushes the branch, and asks before publishing a new one. Never forces |
 | `komit pr` | Prints a title and description for the commits of this branch |
 | `komit pr create` | Shows them, pushes if needed, and creates the PR or MR. Needs [`gh`](https://cli.github.com) or [`glab`](https://docs.gitlab.com/cli/), logged in |
+| `komit config …` | Shows and changes [settings](#settings) |
+| `komit provider …` | Shows, adds and changes [providers](#providers) |
 | `komit completion` | Says how to set up completion. `komit completion bash` and `komit completion zsh` print the script |
 | `komit mcp` | Runs as an MCP server for AI agents. **Komit: Connect AI Agents** in the editor sets this up |
 
@@ -117,8 +125,8 @@ Add `--help` to any of them for its options and examples.
 
 | Option | For | What it does |
 | --- | --- | --- |
-| `--repo <path>` | all | Works in that repository instead of the current folder |
-| `--json` | all but `push` | Prints the result as JSON |
+| `--repo <path>` | all that work on a repository | Works in that repository instead of the current folder |
+| `--json` | all that print a result | Prints the result as JSON |
 | `--hint <text>` | `komit`, `message`, `commit` | Says what the change is for, when the diff does not |
 | `-m`, `--message <text>` | `commit` | Uses this message instead of a generated one |
 | `-a`, `--all` | `commit` | Stages changed and deleted files first. New files stay out, as with `git commit -a` |
@@ -139,6 +147,59 @@ komit commit --amend
 komit pr create --base develop --draft
 ```
 
+## Settings
+
+| Command | What it does |
+| --- | --- |
+| `komit config list` | Shows every setting. A star marks what you changed |
+| `komit config get <setting>` | Prints one, a list with one item per line |
+| `komit config set <setting> <value>…` | Changes one, with the same checks as the panel |
+| `komit config unset <setting>` | Goes back to the default |
+
+```sh
+komit config set language Indonesian
+komit config set limits.bodyBullets 2-4
+komit config set conventionalCommits false
+komit config set excludeGlobs.additional '**/*.svg' '**/fixtures/**'
+komit config set prompt - < my-prompt.md
+```
+
+These are your settings for all projects, the ones under **All my projects** in the panel. Names work with and without `komit.` in front. A list replaces what was there. `-` reads the value from stdin. An open editor follows a change right away.
+
+## Providers
+
+| Command | What it does |
+| --- | --- |
+| `komit provider list` | Shows your providers. A star marks the active one. `--ids` prints only the ids |
+| `komit provider add [<kind>]` | Adds one and makes it active. Without a kind, it shows a list to pick from |
+| `komit provider edit <provider>` | Changes it, with the options below |
+| `komit provider use <provider>` | Makes it the active one. With `--for commit` or `--for pr`, only for that |
+| `komit provider use --for pr` | Lets pull requests follow the active provider again. The same goes for `commit` |
+| `komit provider key <provider>` | Sets its API key. `--remove` removes the key |
+| `komit provider remove <provider>` | Removes it and its key, after asking |
+
+| Option | For | What it sets |
+| --- | --- | --- |
+| `--name <text>` | `add`, `edit` | The name you see |
+| `--url <text>` | `add`, `edit` | The base URL of the API |
+| `--model <text>` | `add`, `edit` | The model |
+| `--max-tokens <number>` | `edit` | The output token budget |
+| `--reasoning-effort <effort>` | `edit` | `low`, `medium` or `high`, for OpenAI-compatible APIs |
+| `--message-chars <number>` | `edit` | The most characters in a commit message. `0` is no limit |
+
+```sh
+komit provider add                 # pick from a list
+komit provider add claude-cli      # uses the login of the claude command
+komit provider add --name Gateway --url https://example.com/v1
+komit provider edit openai --model gpt-5-mini --max-tokens 2048
+komit provider edit openai --max-tokens ""     # back to the default
+pass show openai | komit provider key openai
+```
+
+An API key is never an argument, because other programs on your computer can read those, and your shell keeps a history. You type it where it is not shown, or pipe it in. It goes to the system keychain, where the editors find it too.
+
+Changing settings, providers and keys is only for you: AI agents and scripts without a terminal can read settings, but not change them. To set up a server, write `~/.komit/config.json` yourself and set `KOMIT_API_KEY`.
+
 ## Scripts
 
 Only the result goes to stdout. Questions, progress and errors go to stderr, so this works:
@@ -154,6 +215,8 @@ komit pr --json | jq -r .title
 | `commit` | the same and `commit`, the full hash |
 | `undo` | `message` |
 | `pr` | `repository`, `branch`, `base`, `title`, `body` |
+| `config list`, `config get` | the settings by name, or the value |
+| `provider list` | a list of `id`, `label`, `type`, `model`, `active`, `only`, `key` (`set` or `not set`, never the key) |
 | `pr create` | `url`, `title`, `base`, `branch`, and `body` in a terminal. Only `url` when there already is one |
 
 When an editor window has the repository open, it does the work for a script or agent, and the result has a `draftId` as well.
@@ -183,9 +246,9 @@ A terminal has no Workspace Trust, so Komit is careful with every repository the
 - `.komit.md` and other instruction files are shown to you before they are used for the first time, and again when they change.
 - AI CLIs such as `claude` are not started inside the repository, so they do not pick up its configuration.
 
-## Settings and files
+## Environment and files
 
-Settings are the ones of the extension, shared through `~/.komit/config.json`. Change them in the Komit panel or in your editor. API keys come from the system keychain.
+Settings are shared with your editors through `~/.komit/config.json`, API keys through the system keychain.
 
 | Variable | What it does |
 | --- | --- |
@@ -204,6 +267,6 @@ Settings are the ones of the extension, shared through `~/.komit/config.json`. C
 
 - **`komit: command not found`**: open a new terminal, and check that `~/.komit/bin/komit --version` works. If that file is missing, open the editor once.
 - **Tab completes nothing in zsh**: run `rm -f ~/.zcompdump*` and open a new terminal.
-- **"Komit has no AI provider yet"**: add one in the Komit panel, under **Providers**.
-- **"There is no API key for this provider"**: enter it in the panel, or set `KOMIT_API_KEY`.
+- **"Komit has no AI provider yet"**: run `komit provider add`, or add one in the Komit panel, under **Providers**.
+- **"There is no API key for this provider"**: run `komit provider key <provider>`, or set `KOMIT_API_KEY`.
 - **"needs the user's yes"**: Komit was started without a terminal, or by an AI agent. See [who can commit what](#who-can-commit-what).

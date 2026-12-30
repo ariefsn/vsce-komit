@@ -135,9 +135,11 @@ The same Komit, with no editor open: your settings, API keys and prompts are sha
 | `komit push` | Pushes the branch, and asks before publishing a new one. Never forces |
 | `komit pr` | Prints a PR title and description |
 | `komit pr create` | Shows them, then creates the PR or MR |
+| `komit config` | Shows and changes your settings |
+| `komit provider` | Shows, adds and changes providers and their API keys |
 | `komit completion` | Says how to set up completion with Tab |
 
-The command is at `~/.komit/bin/komit` (`komit.cmd` on Windows) and needs no Node.js of its own. To type just `komit`, with completion, in **Oh My Zsh**:
+The command is at `~/.komit/bin/komit` (`komit.cmd` on Windows) and needs no Node.js of its own. To type just `komit`, run **Komit: Install 'komit' Command in PATH**. Or, with completion, in **Oh My Zsh**:
 
 ```sh
 ln -s ~/.komit/shell/zsh "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/komit"
@@ -153,6 +155,8 @@ Then add `komit` to the `plugins=(...)` in `~/.zshrc` and open a new terminal. F
   > Load the panel again and read everything anew. Also the button at the top right of the panel.
 - Komit: Connect AI Agents
   > Let Claude Code, Codex, Cursor and others use Komit.
+- Komit: Install 'komit' Command in PATH
+  > Make `komit` work in every terminal, or take it away again.
 - Komit: Generate Commit Message
   > Write a message from the staged changes. This is what the toolbar button runs.
 - Komit: Regenerate Commit Message

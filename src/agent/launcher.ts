@@ -8,6 +8,11 @@ export function launcherPath(home: string): string {
 	return join(home, 'bin', process.platform === 'win32' ? 'komit.cmd' : 'komit');
 }
 
+/** Used when the editor that wrote the command is gone. */
+const OLDEST_NODE = 18;
+const GONE = `komit: the editor that runs this command is gone. Open an editor with Komit once, or install Node.js ${OLDEST_NODE} or newer.`;
+const isNewEnough = `process.exit(parseInt(process.versions.node) < ${OLDEST_NODE} ? 1 : 0)`;
+
 /**
  * The script runs agent.js on the editor's own Node, so the user needs none, and
  * agents need nothing but one path. ELECTRON_RUN_AS_NODE is ignored where the
@@ -15,11 +20,35 @@ export function launcherPath(home: string): string {
  */
 export function launcherScript(runtime: string, script: string, platform: NodeJS.Platform = process.platform): string {
 	if (platform === 'win32') {
-		const escape = (path: string) => path.replace(/%/g, '%%');
-		return `@echo off\r\nsetlocal\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${escape(runtime)}" "${escape(script)}" %*\r\n`;
+		const quote = (path: string) => `"${path.replace(/%/g, '%%')}"`;
+		return [
+			'@echo off',
+			'setlocal',
+			`if not exist ${quote(runtime)} goto node`,
+			'set ELECTRON_RUN_AS_NODE=1',
+			`${quote(runtime)} ${quote(script)} %*`,
+			'exit /b %errorlevel%',
+			':node',
+			`node -e "${isNewEnough}" >nul 2>nul || goto gone`,
+			`node ${quote(script)} %*`,
+			'exit /b %errorlevel%',
+			':gone',
+			`echo ${GONE} 1>&2`,
+			'exit /b 1',
+			'',
+		].join('\r\n');
 	}
 	const quote = (path: string) => `'${path.replace(/'/g, `'\\''`)}'`;
-	return `#!/bin/sh\nELECTRON_RUN_AS_NODE=1 exec ${quote(runtime)} ${quote(script)} "$@"\n`;
+	return `#!/bin/sh
+if [ -x ${quote(runtime)} ]; then
+	ELECTRON_RUN_AS_NODE=1 exec ${quote(runtime)} ${quote(script)} "$@"
+fi
+if node -e '${isNewEnough}' >/dev/null 2>&1; then
+	exec node ${quote(script)} "$@"
+fi
+echo '${GONE}' >&2
+exit 1
+`;
 }
 
 /** Writes the command into `home`. Runs on every start, so a moved editor repairs itself. */

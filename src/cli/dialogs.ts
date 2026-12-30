@@ -1,9 +1,8 @@
-import { createInterface } from 'node:readline';
 import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { KomitError } from '../core/errors';
 import { note, printable } from './print';
+import { readLine } from './read-line';
 import type { Dialogs, Question } from './session';
-import { CancellationError } from './vscode/events';
 
 /** Thrown where a question comes up and nobody can answer it. */
 export class NoOneToAsk extends KomitError { }
@@ -28,23 +27,6 @@ export function hotkeys(buttons: string[]): Map<string, string> {
 	return keys;
 }
 
-/** One line from the keyboard. Undefined when the input ended; Ctrl+C stops everything. */
-function readAnswer(prompt: string): Promise<string | undefined> {
-	return new Promise((resolve, reject) => {
-		const reader = createInterface({ input: process.stdin, output: process.stderr });
-		reader.on('SIGINT', () => {
-			reject(new CancellationError());
-			reader.close();
-			process.stderr.write('\n');
-		});
-		reader.on('close', () => resolve(undefined));
-		reader.question(prompt, answer => {
-			resolve(answer.trim());
-			reader.close();
-		});
-	});
-}
-
 export const terminal: Dialogs = {
 	async ask({ text, detail, buttons }: Question) {
 		note(`\n${text}`);
@@ -53,14 +35,14 @@ export const terminal: Dialogs = {
 		}
 		const choices = buttons.filter(button => button !== 'Cancel');
 		if (choices.length === 1) {
-			const answer = await readAnswer(printable(`${choices[0]}? [y/N] `));
+			const answer = await readLine(printable(`${choices[0]}? [y/N] `));
 			return /^y(es)?$/i.test(answer ?? '') ? choices[0] : undefined;
 		}
 
 		const keys = hotkeys(choices);
 		note([...keys].map(([key, button]) => `  ${key}  ${button}`).join('\n') + '\n  q  Cancel');
 		for (;;) {
-			const answer = (await readAnswer(`Choose [${[...keys.keys(), 'q'].join('/')}] `))?.toLowerCase();
+			const answer = (await readLine(`Choose [${[...keys.keys(), 'q'].join('/')}] `))?.toLowerCase();
 			if (answer === undefined || answer === 'q' || answer === 'cancel') {
 				return undefined;
 			}
