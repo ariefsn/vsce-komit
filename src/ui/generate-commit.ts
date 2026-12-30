@@ -12,6 +12,15 @@ import { profileFor } from '../providers/profiles';
 import { acknowledgeDestination } from './privacy';
 import { runSetup } from './setup';
 
+/** The last message written for each repository, to tell it from what the user typed. */
+const WRITTEN = 'komit.writtenMessages';
+const written = (context: vscode.ExtensionContext) => context.workspaceState.get<Record<string, string>>(WRITTEN) ?? {};
+
+/** Text of the user's own says what the change is for. Only a message Komit wrote can be turned down. */
+export function generateAgain(context: vscode.ExtensionContext, repo: GitRepository): Promise<void> {
+	return generate(context, repo.rootUri, repo.inputBox.value.trim() === written(context)[repo.rootUri.toString()]);
+}
+
 /** Generates a message for the staged changes and puts it in the commit box. */
 export async function generate(
 	context: vscode.ExtensionContext,
@@ -71,6 +80,7 @@ export async function generate(
 
 	if (message) {
 		repo.inputBox.value = message;
+		await context.workspaceState.update(WRITTEN, { ...written(context), [repo.rootUri.toString()]: message.trim() });
 	}
 }
 

@@ -37,14 +37,19 @@ export function commitView(state: State) {
 		messageBox(state, c, busy),
 		c.generating
 			? busyLine('Generating message…', { type: 'cancel' })
-			: h('div', { class: 'row' },
-				button('Generate', { type: 'generate' }, { class: 'secondary grow', disabled: busy || empty }),
-				button('Regenerate', { type: 'regenerate' }, {
-					class: 'secondary grow', disabled: busy || empty, title: 'Ask for a different take on the same changes',
-				})),
+			: generateButton(c, busy || empty),
 		commitButton(c, busy, empty || c.conflicts.length > 0, Boolean(state.sync?.hasRemote)),
 		providerLine(state, 'commit', busy),
 	];
+}
+
+/** One button for both. With text in the box there is something to improve on or to turn down. */
+function generateButton(c: CommitState, disabled: boolean): HTMLElement {
+	return c.message.trim()
+		? button('Regenerate', { type: 'regenerate' }, {
+			id: 'generate', class: 'secondary', disabled, title: 'Asks for a different message. What you typed yourself is used as what the change is for.',
+		})
+		: button('Generate', { type: 'generate' }, { id: 'generate', class: 'secondary', disabled });
 }
 
 const NOTHING = 'There is nothing to commit, or a conflict to resolve first';
@@ -86,7 +91,11 @@ function messageBox({ root }: State, c: CommitState, busy: boolean): HTMLElement
 		placeholder: 'Generate a message, or type what the change is for and generate from that',
 		oninput: (e: Event) => {
 			const { value } = e.target as HTMLTextAreaElement;
+			const other = (value.trim() === '') !== (c.message.trim() === '');
 			c.message = value;
+			if (other) {
+				store.redraw();
+			}
 			const seq = ++store.seq;
 			later('message', () => send({ type: 'message', root, value, seq }));
 		},

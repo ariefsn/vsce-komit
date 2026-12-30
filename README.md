@@ -35,7 +35,7 @@ feat(PAP-51): add commit message generation
 
 4. Edit the message if you want, then click **Commit**.
 
-If the message misses the point, click **Regenerate** for a different take on the same changes. You can also type what the change is for before generating, and Komit works from that.
+If the message misses the point, click **Regenerate** for a different take on the same changes. It is the same button as **Generate**, once there is text in the box. You can also type what the change is for yourself, and Komit works from that instead.
 
 Prefer the Source Control view? The Komit icon in its toolbar, a circle on a line, fills the same commit box.
 

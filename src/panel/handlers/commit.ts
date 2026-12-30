@@ -4,7 +4,7 @@ import type { GitRepository } from '../../git/api';
 import { unstagedChanges } from '../../git/staging';
 import { profileFor } from '../../providers/profiles';
 import { commitFromBox, undoLastCommit } from '../../ui/commit';
-import { generate } from '../../ui/generate-commit';
+import { generate, generateAgain } from '../../ui/generate-commit';
 import { openChange, openFile, selects } from '../changes';
 import type { RepoHandlers } from '../session';
 
@@ -35,7 +35,7 @@ export const commitHandlers: RepoHandlers = {
 	open: (session, repo, message) => openChange(session.api!, repo, message),
 	openFile: (_session, repo, { path }) => openFile(repo, path),
 	generate: (session, repo) => generate(session.context, requireProvider(repo).rootUri),
-	regenerate: (session, repo) => generate(session.context, requireProvider(repo).rootUri, true),
+	regenerate: (session, repo) => generateAgain(session.context, requireProvider(repo)),
 	cancel: (_session, repo) => tasks.cancel(commitTask(repo.rootUri)),
 	// Anything but the known words is a plain commit.
 	commit: (session, repo, { how }) => commitFromBox(session.api!, repo, { amend: how === 'amend', noHooks: how === 'noHooks', push: how === 'push' }),
