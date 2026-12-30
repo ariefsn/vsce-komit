@@ -73,7 +73,7 @@ The card at the top is for the branch and its remote:
 Below the changed files:
 
 - **Discard** (the curved arrow on a file, a folder or all of **Changes**) asks first. New files go to the Trash, and changes to the others can be undone from the notification. Staged changes stay.
-- **Stashes** puts changes away under a name, which Komit can suggest: tracked files, new ones too, or only what is staged. Click a stash to see its files, then apply, pop or drop it. A stash that does not fit is always kept, and a dropped one can be undone.
+- **Stashes** puts changes away under a name, which Komit can suggest: tracked files, new ones too, or only what is staged. Start with **Stash…** in the **⋯** menu; the card itself is only there while you have stashes. Click a stash to see its files, then apply, pop or drop it. A stash that does not fit is always kept, and a dropped one can be undone.
 - **Conflicts** shows up while a merge, rebase, cherry-pick or revert waits for you. Click a file to resolve it, tick it off, then **Continue**, or **Abort** to go back.
 
 Changed files are grouped by folder. The icon next to **Staged** and **Changes** switches between that tree and a flat list, for the files in a stash too, and so does `komit.panel.fileView`. The arrows beside it collapse or expand every folder at once.

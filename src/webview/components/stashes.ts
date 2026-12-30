@@ -16,8 +16,18 @@ const DRAWINGS = {
 	drop: 'M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 9h6l.5-9M7 7v4M9 7v4',
 };
 
-/** Changes that were put away. Closed until opened, with the number of them on it. */
-export function stashesCard({ stashes, staged, changes }: CommitState, busy: boolean): HTMLElement {
+/** Opens the form, also from the menu at the top: without a stash there is no card to start from. */
+export function startStash({ proposal }: Stashes): void {
+	store.stashForm = { name: '', seen: proposal?.id ?? 0 };
+	store.redraw();
+	document.getElementById('stash-name')?.focus();
+}
+
+/** Changes that were put away. Only there when there are any, and closed until opened. */
+export function stashesCard({ stashes, staged, changes }: CommitState, busy: boolean): HTMLElement | false {
+	if (!stashes.list.length && !store.stashForm) {
+		return false;
+	}
 	const key = `${store.state?.root}|stashes`;
 	const open = isOpened(key);
 	const { list } = stashes;
@@ -30,11 +40,7 @@ export function stashesCard({ stashes, staged, changes }: CommitState, busy: boo
 			open && list.length > 0 && viewButton('stashes'),
 			!store.stashForm && h('button', {
 				type: 'button', class: 'link', id: 'stash-start', disabled: busy || nothing, title: nothing ? 'There are no changes to stash' : undefined,
-				onclick: () => {
-					store.stashForm = { name: '', seen: stashes.proposal?.id ?? 0 };
-					store.redraw();
-					document.getElementById('stash-name')?.focus();
-				},
+				onclick: () => startStash(stashes),
 			}, 'Stash…'),
 			menuButton('stashes', 'More stash actions', [
 				{ label: 'Apply Latest', disabled: !list.length, onpick: () => act({ type: 'applyStash', id: list[0].id }) },
@@ -43,9 +49,7 @@ export function stashesCard({ stashes, staged, changes }: CommitState, busy: boo
 				{ label: 'Drop All Stashes…', disabled: !list.length, onpick: () => act({ type: 'dropAllStashes' }) },
 			], busy)),
 		stashForm(stashes, staged.total, busy),
-		open && (list.length
-			? h('ul', { class: 'stash-list', 'data-scroll': 'stashes' }, list.flatMap(s => row(s, key, busy)))
-			: h('p', { class: 'muted none' }, 'No stashes')));
+		open && list.length > 0 && h('ul', { class: 'stash-list', 'data-scroll': 'stashes' }, list.flatMap(s => row(s, key, busy))));
 }
 
 function stashForm(stashes: Stashes, stagedCount: number, busy: boolean): HTMLElement | false {
@@ -60,7 +64,7 @@ function stashForm(stashes: Stashes, stagedCount: number, busy: boolean): HTMLEl
 	const close = () => {
 		store.stashForm = undefined;
 		store.redraw();
-		document.getElementById('stash-start')?.focus();
+		(document.getElementById('stash-start') ?? document.getElementById('sync-more'))?.focus();
 	};
 	const save = (what: StashWhat) => {
 		act({ type: 'stash', what, name: form.name.trim() });
@@ -73,6 +77,8 @@ function stashForm(stashes: Stashes, stagedCount: number, busy: boolean): HTMLEl
 			oninput: (e: Event) => { form.name = (e.target as HTMLInputElement).value; },
 			onkeydown: (e: KeyboardEvent) => {
 				if (e.key === 'Enter') {
+					// Saving moves focus to a button, which this same key press would then click.
+					e.preventDefault();
 					save('tracked');
 				} else if (e.key === 'Escape') {
 					close();

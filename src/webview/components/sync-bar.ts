@@ -3,6 +3,7 @@ import { act, store, type State } from '../store';
 import { combobox } from './combobox';
 import { busyLine } from './common';
 import { type MenuItem, menuButton } from './menu';
+import { startStash } from './stashes';
 
 type Sync = NonNullable<State['sync']>;
 
@@ -35,12 +36,13 @@ export function syncBar(state: State): HTMLElement | false {
 		}),
 		sync.busy && BUSY[sync.busy]
 			? h('div', { class: 'row busy', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), BUSY[sync.busy])
-			: buttons(sync, busy),
+			: buttons(state, sync, busy),
 		newBranch(sync, busy));
 }
 
-function buttons(sync: Sync, busy: boolean): HTMLElement {
+function buttons({ commit }: State, sync: Sync, busy: boolean): HTMLElement {
 	const { ahead, behind, upstream, published, hasRemote } = sync;
+	const changed = commit && commit.staged.total + commit.changes.total > 0;
 	const items: MenuItem[] = [
 		{ label: 'Fetch', title: 'Looks for new commits without changing your files', disabled: !hasRemote, onpick: () => act({ type: 'fetch' }) },
 		{
@@ -50,6 +52,10 @@ function buttons(sync: Sync, busy: boolean): HTMLElement {
 				store.redraw();
 				document.getElementById('new-branch')?.focus();
 			},
+		},
+		{
+			label: 'Stash…', title: changed ? 'Puts your changes away for later' : 'There are no changes to stash', disabled: !changed,
+			onpick: () => commit && startStash(commit.stashes),
 		},
 	];
 	return h('div', { class: 'row' },
