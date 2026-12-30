@@ -73,6 +73,7 @@ The card at the top is for the branch and its remote:
 Below the changed files:
 
 - **Discard** (the curved arrow on a file, a folder or all of **Changes**) asks first. New files go to the Trash, and changes to the others can be undone from the notification. Staged changes stay.
+- **Split Commits…**, in the menu next to **Commit**, divides your changes into several commits. Each gets a card: edit its message, move files to another commit, change the order, then commit one or all. Files that were not shown to the provider, such as `.env` and lock files, are listed apart and stay uncommitted until you move them.
 - **Stashes** puts changes away under a name, which Komit can suggest: tracked files, new ones too, or only what is staged. Start with **Stash…** in the **⋯** menu; the card itself is only there while you have stashes. Click a stash to see its files, then apply, pop or drop it. A stash that does not fit is always kept, and a dropped one can be undone.
 - **Conflicts** shows up while a merge, rebase, cherry-pick or revert waits for you. Click a file to resolve it, tick it off, then **Continue**, or **Abort** to go back.
 
@@ -118,7 +119,8 @@ These are user settings, so a repository cannot change them.
 | MCP tool | Shell command | What it does |
 | --- | --- | --- |
 | `komit_generate_commit` | `komit message` | Writes a message for the staged changes |
-| `komit_commit` | `komit commit` | Commits them |
+| `komit_split` | `komit split` | Divides the changes into several commits |
+| `komit_commit` | `komit commit` | Commits them, after you agree |
 | `komit_generate_pr` | `komit pr` | Writes a PR title and description |
 | `komit_create_pr` | `komit pr create` | Creates the PR or MR |
 
@@ -131,6 +133,7 @@ The same Komit, with no editor open: your settings, API keys and prompts are sha
 | `komit` | Writes a message for the staged changes, then lets you commit, edit or regenerate it |
 | `komit message` | Only prints the message, so you can pipe it |
 | `komit commit` | Like `komit`, with options: `-a`, `-m`, `--amend`, `--no-hooks`, `--push`, `--hint` |
+| `komit split` | Divides your changes into several commits, for you to go over first |
 | `komit undo` | Takes the last commit back and leaves its changes staged |
 | `komit push` | Pushes the branch, and asks before publishing a new one. Never forces |
 | `komit pull`, `komit fetch`, `komit switch` | Sync and change branches |

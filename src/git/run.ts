@@ -31,11 +31,11 @@ export type GitFailure = Pick<ExecResult, 'stdout' | 'stderr'>;
  * For commands that change something. Throws a GitFailure. The messages are in
  * English whatever the user's language, because they are read to find the reason.
  */
-export async function changeWithGit(gitPath: string, cwd: string, args: string[], input?: string): Promise<string> {
+export async function changeWithGit(gitPath: string, cwd: string, args: string[], input?: string, env: NodeJS.ProcessEnv = {}): Promise<string> {
 	const result = await exec(gitPath, args, {
 		cwd, input, timeoutMs: TIMEOUT_MS,
 		// The command line sets the prompt to 1 when somebody is there to answer it.
-		env: { LC_ALL: 'en_US.UTF-8', LANGUAGE: 'en', GIT_TERMINAL_PROMPT: process.env.GIT_TERMINAL_PROMPT ?? '0', GIT_EDITOR: 'true' },
+		env: { LC_ALL: 'en_US.UTF-8', LANGUAGE: 'en', GIT_TERMINAL_PROMPT: process.env.GIT_TERMINAL_PROMPT ?? '0', GIT_EDITOR: 'true', ...env },
 	});
 	if (result.code !== 0) {
 		throw Object.assign(new Error(result.stderr.trim() || result.stdout.trim() || `git ended with ${result.code}`), result);

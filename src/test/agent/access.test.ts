@@ -101,7 +101,7 @@ suite('agent access', function () {
 		const replies = new Map(out.trim().split('\n').map(l => JSON.parse(l)).map(r => [r.id, r.result]));
 		assert.strictEqual(replies.get(1).serverInfo.name, 'komit', err);
 		assert.deepStrictEqual(replies.get(2).tools.map((t: { name: string }) => t.name),
-			['komit_generate_commit', 'komit_commit', 'komit_generate_pr', 'komit_create_pr']);
+			['komit_generate_commit', 'komit_split', 'komit_commit', 'komit_generate_pr', 'komit_create_pr']);
 		assert.strictEqual(JSON.parse(replies.get(3).content[0].text).message, 'feat: add things\n\n- One bullet');
 		assert.strictEqual(replies.get(4).isError, true);
 

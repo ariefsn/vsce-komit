@@ -6,6 +6,7 @@
 - [Everyday use](#everyday-use)
 - [Commands](#commands)
 - [Options](#options)
+- [Split commits](#split-commits)
 - [Branches, stashes and discarding](#branches-stashes-and-discarding)
 - [Settings](#settings)
 - [Providers](#providers)
@@ -109,6 +110,7 @@ Committed 1f3a9c2 on feat/discount-codes
 | `komit` | Writes a message for the staged changes, then lets you commit, edit or regenerate it |
 | `komit message` | Only prints the message |
 | `komit commit` | Like `komit`, with options. With `-m` it commits right away, without asking a provider or you |
+| `komit split` | Divides your changes into [several commits](#split-commits) |
 | `komit undo` | Takes the last commit back, leaves its changes staged and prints its message |
 | `komit push` | Pushes the branch, and asks before publishing a new one. Never forces |
 | `komit pull`, `komit fetch` | Brings in what is new on the remote, or only looks |
@@ -132,7 +134,7 @@ Add `--help` to any of them for its options and examples.
 | --- | --- | --- |
 | `--repo <path>` | all that work on a repository | Works in that repository instead of the current folder |
 | `--json` | all that print a result | Prints the result as JSON |
-| `--hint <text>` | `komit`, `message`, `commit` | Says what the change is for, when the diff does not |
+| `--hint <text>` | `komit`, `message`, `commit`, `split` | Says what the change is for, when the diff does not |
 | `-m`, `--message <text>` | `commit`, `stash` | Uses this message instead of a generated one. The name of a stash |
 | `-a`, `--all` | `commit`, `stash drop` | Stages changed and deleted files first. New files stay out, as with `git commit -a`. For `stash drop`: every stash |
 | `-c`, `--create <name>` | `switch` | Creates this branch |
@@ -154,6 +156,41 @@ komit commit -m "fix: typo in the footer" --push
 komit commit --amend
 komit pr create --base develop --draft
 ```
+
+## Split commits
+
+`komit split` divides what is staged into several commits, each with its own message. When nothing is staged it takes all your changes, new files included. You see the whole division first:
+
+```console
+$ komit split
+Dividing the changes…
+
+2 commits for feat/discount-codes:
+
+1. feat(cart): show the discount in the summary
+
+   src/cart/summary.ts
+   test/discount.test.ts
+
+2. docs: explain how to run the shop
+
+   README.md
+
+Not in any commit:
+   yarn.lock
+
+  c  Commit All
+  e  Edit
+  s  Split Again
+  n  Commit All (No Hooks)
+  q  Cancel
+```
+
+- **Edit** opens everything as one text: change messages, move files between commits, or change the order.
+- **A file goes in one commit as a whole.** Changes within a file are not divided.
+- **Not in any commit** holds files the provider was not shown because of `komit.excludeGlobs`, such as `.env` and lock files, and any it overlooked. They stay uncommitted unless you move them with **Edit**.
+- **What is staged stays safe.** When a commit fails, the ones before it are made, and the rest is as it was. Hooks run for every commit.
+- `--hint` says how you want it divided. `--json` only prints the commits.
 
 ## Branches, stashes and discarding
 
@@ -253,6 +290,7 @@ komit pr --json | jq -r .title
 | --- | --- |
 | `message` | `repository`, `branch`, `message` |
 | `commit` | the same and `commit`, the full hash |
+| `split` | `repository`, `branch`, `commits` with `message` and `files`, `leftOut` |
 | `undo` | `message` |
 | `pr` | `repository`, `branch`, `base`, `title`, `body` |
 | `stash list` | a list of `number`, `name`, `branch`, `date`, `commit` |
@@ -278,7 +316,9 @@ When an editor window has the repository open, it does the work for a script or 
 | By an agent over MCP, without an editor | Yes | Asks you through the agent, if it supports that. Refused otherwise |
 | By an agent or script in a shell, without an editor | Yes | Refused |
 
-`komit.agent.commit` and `komit.agent.createPr` change this for agents and scripts: `allow` skips the question and `never` always refuses. Everything else that changes something is only for you: amending, undoing, skipping hooks, pushing, pulling, switching, stashing, discarding, and settings.
+`komit.agent.commit` and `komit.agent.createPr` change this for agents and scripts: `allow` skips the question and `never` always refuses. An agent can use `komit_split` over MCP too; you then agree to all of its commits in one question.
+
+Everything else that changes something is only for you: amending, undoing, skipping hooks, pushing, pulling, switching, stashing, discarding, and settings.
 
 ## Repositories you do not know
 

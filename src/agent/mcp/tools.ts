@@ -29,16 +29,41 @@ export const TOOLS: KomitTool[] = [
 		},
 	},
 	{
+		method: 'split',
+		tool: {
+			name: 'komit_split',
+			title: 'Divide changes into commits',
+			description: 'Divide the changes into several commits, each with its own files and message. Uses the staged changes, or all uncommitted ones when nothing is staged. Commits nothing. Use it when the user wants separate commits. Returns the commits and a draftId: show them to the user, then pass the draftId to komit_commit, which makes them all.',
+			inputSchema: {
+				type: 'object',
+				properties: {
+					repoPath: REPO_PATH,
+					hint: { type: 'string', description: 'What the changes are for, or how the user wants them divided.' },
+				},
+			},
+			annotations: { readOnlyHint: true, openWorldHint: true },
+		},
+	},
+	{
 		method: 'commit',
 		tool: {
 			name: 'komit_commit',
 			title: 'Commit staged changes',
-			description: 'Commit the staged changes with a message from komit_generate_commit. Use this instead of git commit. The user is asked to confirm, so the call can take a while; if they decline, do not commit another way. Fails if the staged changes differ from those the message was written for.',
+			description: 'Commit the staged changes with a message from komit_generate_commit, or make the commits from komit_split. Use this instead of git commit. The user is asked to confirm, so the call can take a while; if they decline, do not commit another way. Fails if the staged changes differ from those the message was written for.',
 			inputSchema: {
 				type: 'object',
 				properties: {
-					draftId: { type: 'string', description: 'The draftId from komit_generate_commit.' },
+					draftId: { type: 'string', description: 'The draftId from komit_generate_commit or komit_split.' },
 					message: { type: 'string', description: 'Full replacement message. Only when the user asked for a change. Add no Co-authored-by or "Generated with" line: the user sets trailers in Komit, and others are removed.' },
+					commits: {
+						type: 'array',
+						description: 'Only for a draft of komit_split, and only when the user asked for a change: the full list of commits to make instead. Each changed file can be in one commit. Files you leave out stay uncommitted.',
+						items: {
+							type: 'object',
+							properties: { message: { type: 'string' }, files: { type: 'array', items: { type: 'string' } } },
+							required: ['message', 'files'],
+						},
+					},
 				},
 				required: ['draftId'],
 			},

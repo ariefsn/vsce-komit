@@ -75,16 +75,21 @@ export async function writeMessage(
 		throw new KomitError(`${provider.destination} returned an empty message.`);
 	}
 
+	return finish(message, budget, vars);
+}
+
+/** Fits the message in what the limit leaves, and adds the trailers. */
+export function finish(message: string, budget: number | undefined, vars: TemplateVars): string {
 	if (budget === undefined) {
 		return appendSignature(message, signature(), vars);
 	}
 
 	if (budget <= 0) {
-		output().warn(`The signature alone is ${limit - budget} characters, over the ${limit}-character message limit. Keeping the subject and every trailer.`);
+		output().warn('The signature alone is over the message limit. Keeping the subject and every trailer.');
 	}
 	const fitted = fitMessage(message, budget);
 	if (fitted !== message) {
-		output().info(`Trimmed the generated message from ${message.length} to ${fitted.length} characters to fit the ${limit}-character limit.`);
+		output().info(`Trimmed the generated message from ${message.length} to ${fitted.length} characters to fit the limit.`);
 	}
 	return appendSignature(fitted, signature(), vars);
 }

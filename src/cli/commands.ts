@@ -85,6 +85,12 @@ export const COMMANDS: Record<string, Command> = {
 		more: 'With --message it commits right away, without asking a provider or you. --amend starts from the message of the last commit, and refuses one that is already on a remote.',
 		examples: ['komit commit -a', 'komit commit -m "fix: typo" --push', 'komit commit --amend'],
 	},
+	split: {
+		about: 'Divide your changes into several commits',
+		options: ['hint', 'repo', 'json'],
+		more: 'Uses what is staged, or everything when nothing is. Shows the commits first, and lets you edit them as text: messages, files and order. With --json it only prints them.',
+		examples: ['komit split', 'komit split --hint "keep the refactoring apart"'],
+	},
 	undo: {
 		about: 'Take the last commit back; its changes stay staged',
 		options: ['repo', 'json'],

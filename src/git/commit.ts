@@ -39,11 +39,7 @@ export async function commitStaged(api: GitAPI, repo: GitRepository, text: strin
 			? commitWithoutHooks(gitPath, repo, message, last !== undefined)
 			: last ? repo.commit(message, { amend: true }) : repo.commit(message));
 	} catch (error) {
-		const failure = gitError('git commit failed', error);
-		const { stderr = '' } = error as { stderr?: string };
-		throw !options.noHooks && await stoppedByHook(gitPath, cwd, stderr)
-			? new HookFailure(failure.message, failure.actions, failure.details)
-			: failure;
+		throw await commitFailure(gitPath, cwd, error, options.noHooks === true);
 	}
 	// Only a box still holding this message is done with. Text the user typed
 	// while an agent was committing something else stays.
@@ -52,11 +48,25 @@ export async function commitStaged(api: GitAPI, repo: GitRepository, text: strin
 	}
 }
 
+/** Tells a hook that said no from trouble of git's own. */
+export async function commitFailure(gitPath: string, cwd: string, error: unknown, noHooks: boolean): Promise<KomitError> {
+	const failure = gitError('git commit failed', error);
+	const { stderr = '' } = error as { stderr?: string };
+	return !noHooks && await stoppedByHook(gitPath, cwd, stderr)
+		? new HookFailure(failure.message, failure.actions, failure.details)
+		: failure;
+}
+
+/** Keeps git from making up a name and address, unless the user turned that check off in the editor. */
+export function identityOptions(cwd: string): string[] {
+	const strict = vscode.workspace.getConfiguration('git', vscode.Uri.file(cwd)).get<boolean>('requireGitUserConfig') ?? true;
+	return strict ? ['-c', 'user.useConfigOnly=true'] : [];
+}
+
 /** The Git extension can only pass --no-verify, which still runs prepare-commit-msg. */
 async function commitWithoutHooks(gitPath: string, repo: GitRepository, message: string, amend: boolean): Promise<void> {
-	const strict = vscode.workspace.getConfiguration('git', repo.rootUri).get<boolean>('requireGitUserConfig') ?? true;
 	await withoutHooks(options => changeWithGit(gitPath, repo.rootUri.fsPath, [
-		...options, ...(strict ? ['-c', 'user.useConfigOnly=true'] : []),
+		...options, ...identityOptions(repo.rootUri.fsPath),
 		'commit', '--quiet', '--file=-', ...(amend ? ['--amend'] : []),
 	], message));
 	await repo.status();

@@ -21,7 +21,9 @@ export function hotkeys(buttons: string[]): Map<string, string> {
 	for (const button of buttons) {
 		const letters = button.toLowerCase().replace(/[^a-z ]/g, '');
 		const initials = letters.split(' ').map(word => word[0] ?? '').join('');
-		const key = [...initials, ...letters.replace(/ /g, '')].find(letter => letter !== 'q' && !keys.has(letter));
+		// "Commit All (No Hooks)" is told apart by what is in the brackets.
+		const special = /\((\w)/.exec(button)?.[1].toLowerCase() ?? '';
+		const key = [...special, ...initials, ...letters.replace(/ /g, '')].find(letter => letter !== 'q' && !keys.has(letter));
 		keys.set(key ?? String(keys.size + 1), button);
 	}
 	return keys;

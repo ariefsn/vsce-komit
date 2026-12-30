@@ -28,6 +28,9 @@ function receive(next: State): void {
 	if (state && next.seq < seq && next.root === state.root) {
 		if (next.commit && state.commit) {
 			next.commit.message = state.commit.message;
+			next.commit.split.plan?.commits.forEach(c => {
+				c.message = state.commit!.split.plan?.commits.find(old => old.id === c.id)?.message ?? c.message;
+			});
 		}
 		if (next.pr && state.pr) {
 			const { title, body, draft } = state.pr;

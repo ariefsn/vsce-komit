@@ -8,7 +8,7 @@ import { contains } from '../core/paths';
  * command runs outside the editor.
  */
 
-export type Method = 'generateCommit' | 'commit' | 'generatePr' | 'createPr';
+export type Method = 'generateCommit' | 'commit' | 'generatePr' | 'createPr' | 'split';
 
 export interface Request {
 	token: string;
@@ -24,12 +24,20 @@ export interface Params {
 	hint?: string;
 	/** commit: replaces the generated message. */
 	message?: string;
+	/** commit, for a draft of split: replaces all of its commits. */
+	commits?: ProposedCommit[];
 	/** generatePr */
 	base?: string;
 	/** createPr */
 	title?: string;
 	body?: string;
 	draft?: boolean;
+}
+
+export interface ProposedCommit {
+	message: string;
+	/** Relative to the repository. */
+	files: string[];
 }
 
 export type Response =
@@ -42,6 +50,10 @@ export interface Result {
 	branch?: string;
 	message?: string;
 	commit?: string;
+	/** split: what it proposes. commit: what was made of that. */
+	commits?: (ProposedCommit | { commit: string; message: string })[];
+	/** Files that none of the proposed commits has. */
+	leftOut?: string[];
 	title?: string;
 	body?: string;
 	base?: string;

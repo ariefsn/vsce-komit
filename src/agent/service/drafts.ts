@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { KomitError } from '../../core/errors';
+import type { SplitPlan } from '../../generate/split';
 
 export interface CommitDraft {
 	kind: 'commit';
@@ -18,7 +19,14 @@ export interface PrDraft {
 	head: string;
 }
 
-type Draft = CommitDraft | PrDraft;
+export interface SplitDraft {
+	kind: 'split';
+	root: string;
+	/** Loses each commit once it is made, so that the draft can be used again for the rest. */
+	plan: SplitPlan;
+}
+
+type Draft = CommitDraft | PrDraft | SplitDraft;
 
 const MAX_DRAFTS = 50;
 
@@ -43,6 +51,10 @@ export class Drafts {
 			throw new KomitError(`There is no ${kind === 'pr' ? 'pull request' : 'commit'} draft with that id. Generate one first.`);
 		}
 		return draft as Extract<Draft, { kind: K }>;
+	}
+
+	isSplit(id: string | undefined): boolean {
+		return this.drafts.get(id ?? '')?.kind === 'split';
 	}
 
 	delete(id: string | undefined): void {

@@ -15,7 +15,9 @@ import { configCommand } from './commands/config';
 import { discardCommand, stashCommand } from './commands/files';
 import { createPrCommand, prCommand } from './commands/pr';
 import { providerCommand } from './commands/provider';
+import { describeMade, splitCommand } from './commands/split';
 import { type Desk, Stopped } from './commands/shared';
+import type { MadeCommit } from '../ui/split';
 import { bashCompletion, COMPLETION_SETUP, zshCompletion } from './completion';
 import { nobody, terminal, throughAgent } from './dialogs';
 import { gitApi, useGit } from './git';
@@ -89,6 +91,7 @@ async function main(argv: string[]): Promise<void> {
 		}
 		switch (command) {
 			case 'message': return messageCommand(desk, values.hint);
+			case 'split': return splitCommand(desk, values.hint);
 			case 'undo': return undoCommand(desk);
 			case 'push': return pushCommand(desk);
 			case 'pr': return prCommand(desk, values);
@@ -173,6 +176,18 @@ async function unattended(command: string, values: Values, path: string, context
 			const draftId = values.id ?? (await handle('generateCommit', { path, hint: values.hint })).draftId;
 			const answer = await handle('commit', { draftId, message: values.message });
 			return print(answer, `Committed ${answer.commit?.slice(0, 7)} on ${answer.branch}\n\n${answer.message}`);
+		}
+		case 'split': {
+			// Only prints, so nobody has to agree.
+			if (!values.json) {
+				await requireSomeoneToAsk(path, 'commit');
+			}
+			const proposed = await handle('split', { path, hint: values.hint });
+			if (values.json) {
+				return print(proposed, undefined);
+			}
+			const answer = await handle('commit', { draftId: proposed.draftId });
+			return print(answer, describeMade(answer.commits as MadeCommit[]));
 		}
 		case 'pr': {
 			const answer = await handle('generatePr', { path, base: values.base });

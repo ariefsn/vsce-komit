@@ -62,6 +62,13 @@ export type RepoMessage =
 	| { type: 'openFile'; path: string }
 	| { type: 'generate' | 'regenerate' | 'cancel' | 'undoCommit' }
 	| { type: 'commit'; how?: 'amend' | 'noHooks' | 'push' }
+	| { type: 'split' | 'cancelSplit' | 'closeSplit' }
+	| { type: 'splitMessage'; commit: number; value: string }
+	| { type: 'splitMove'; path: string; to: number | 'new' | 'left' }
+	| { type: 'splitOrder'; commit: number; by: number }
+	| { type: 'splitRemove'; commit: number }
+	/** All of them when none is named. */
+	| { type: 'splitCommit'; commit?: number }
 	| { type: 'push' | 'pull' | 'fetch' | 'loadBranches' | 'proposeBranch' | 'cancelProposal' }
 	| { type: 'switchBranch' | 'createBranch'; name: string }
 	| { type: 'base'; value: string }

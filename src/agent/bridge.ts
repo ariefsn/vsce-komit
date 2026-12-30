@@ -10,7 +10,7 @@ import { type Endpoint, type Method, type Params, type Request, type Response, t
 
 export type Handler = (method: Method, params: Params, token: vscode.CancellationToken) => Promise<Result>;
 
-const METHODS: Method[] = ['generateCommit', 'commit', 'generatePr', 'createPr'];
+const METHODS: Method[] = ['generateCommit', 'commit', 'generatePr', 'createPr', 'split'];
 
 /** Far above any real message or PR body; it only stops a runaway client. */
 const MAX_REQUEST_CHARS = 2_000_000;

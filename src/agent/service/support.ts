@@ -52,11 +52,11 @@ export async function openProvider(
 	return provider;
 }
 
-export async function exclusive(
+export async function exclusive<T>(
 	key: string,
 	token: vscode.CancellationToken,
-	work: (token: vscode.CancellationToken) => Promise<string | undefined>,
-): Promise<string> {
+	work: (token: vscode.CancellationToken) => Promise<T | undefined>,
+): Promise<T> {
 	if (tasks.has(key)) {
 		throw new KomitError('Komit is already generating for this repository. Wait for it to finish, then try again.');
 	}

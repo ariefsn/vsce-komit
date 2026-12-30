@@ -4,6 +4,7 @@ import { fileGroup } from '../components/file-group';
 import { splitButton } from '../components/menu';
 import { providerLine } from '../components/provider-line';
 import { stashesCard } from '../components/stashes';
+import { splitView } from '../components/split';
 import { syncBar } from '../components/sync-bar';
 import { button, h } from '../dom';
 import { act, later, send, store, type CommitState, type State } from '../store';
@@ -16,6 +17,16 @@ export function commitView(state: State) {
 	const c = state.commit;
 	const empty = c.staged.total + c.changes.total === 0;
 	const busy = c.generating || Boolean(state.sync?.busy);
+	if (c.split.plan || c.split.proposing) {
+		return [
+			repoBar(state, syncBar(state)),
+			conflictsCard(c, busy),
+			fileGroup('staged', c.staged),
+			fileGroup('changes', c.changes),
+			...splitView(c.split, busy),
+			providerLine(state, 'commit', busy || c.split.proposing),
+		];
+	}
 	return [
 		repoBar(state, syncBar(state)),
 		conflictsCard(c, busy),
@@ -58,6 +69,10 @@ function commitButton(c: CommitState, busy: boolean, empty: boolean, canPush: bo
 				disabled: empty, onpick: () => act({ type: 'commit', how: 'noHooks' }),
 			},
 			undefined,
+			{
+				label: 'Split Commits…', title: empty ? NOTHING : waits ?? 'Divides your changes into several commits, for you to go over first', disabled: empty || Boolean(waits),
+				onpick: () => act({ type: 'split' }),
+			},
 			{
 				label: 'Undo Last Commit', title: waits ?? 'Stages its changes again and puts its message back', disabled: Boolean(waits),
 				onpick: () => act({ type: 'undoCommit' }),

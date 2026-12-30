@@ -81,6 +81,7 @@ async function describeCommit(repo: GitRepository, session: Session) {
 		conflicts: describeChanges(repo, repo.state.mergeChanges),
 		operation: await currentOperation(session.api!.git.path, repo.rootUri.fsPath).catch(() => undefined),
 		stashes: session.stashes.describe(repo),
+		split: session.split.describe(repo),
 		message: session.lastMessage,
 		generating: tasks.has(commitTask(repo.rootUri)),
 		committing: workOf(repo) === 'commit',

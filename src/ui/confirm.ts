@@ -40,6 +40,16 @@ export function confirmCommit(options: { repo: string; branch: string; files: nu
 	);
 }
 
+export function confirmSplit(options: { repo: string; branch: string; commits: number; text: string }): Promise<boolean> {
+	const { repo, branch, commits, text } = options;
+	return confirmText(
+		`An AI agent wants to make ${commits} commit${commits === 1 ? '' : 's'} with Komit.`,
+		[`Repository: ${repo}`, `Branch: ${branch}`],
+		text,
+		commits === 1 ? 'Commit' : `Commit All (${commits})`,
+	);
+}
+
 /** What to ask before a PR is made, so the user knows what leaves the machine. */
 export function prQuestion(plan: PrPlan, fromAgent: boolean): { question: string; facts: string[]; accept: string } {
 	const { noun, location } = plan.forge;

@@ -28,20 +28,22 @@ Diff:
  * is repository-controlled input.
  */
 export async function resolvePrompt(repoRoot: vscode.Uri): Promise<string> {
+	const own = await customPrompt(repoRoot);
+	// Without variables it gets the standard context appended (FR-8).
+	return own ? hasVariables(own) ? own : own + CONTEXT_BLOCKS : buildDefaultPrompt(styleOptions());
+}
+
+/** The instructions of the repository or the user, as written. Undefined when the built-in ones apply. */
+export async function customPrompt(repoRoot: vscode.Uri): Promise<string | undefined> {
 	if (vscode.workspace.isTrusted) {
 		const fromRepo = await readRepoInstructions(repoRoot);
 		if (fromRepo) {
-			// A file with no variables gets the standard context appended (FR-8).
-			return hasVariables(fromRepo) ? fromRepo : fromRepo + CONTEXT_BLOCKS;
+			return fromRepo;
 		}
 	}
 
 	const configured = vscode.workspace.getConfiguration('komit').get<string>('prompt');
-	if (configured && configured.trim()) {
-		return hasVariables(configured) ? configured : configured + CONTEXT_BLOCKS;
-	}
-
-	return buildDefaultPrompt(styleOptions());
+	return configured?.trim() ? configured : undefined;
 }
 
 export async function readRepoInstructions(repoRoot: vscode.Uri): Promise<string | undefined> {
