@@ -37,8 +37,9 @@ input:focus, textarea:focus, select:focus { outline: 1px solid var(--vscode-focu
 .combo-list li.active { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
 .combo-list li[aria-selected="true"] { font-weight: 600; }
 .combo-list li.note-row { cursor: default; background: none; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.pair { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
 .pair > * { min-width: 0; }
 
 .tooltip { position: fixed; z-index: 10; max-width: min(260px, calc(100vw - 8px)); padding: 3px 8px; border-radius: 4px; pointer-events: none; overflow-wrap: anywhere; color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground)); background: var(--vscode-editorHoverWidget-background, var(--vscode-editorWidget-background)); border: 1px solid var(--vscode-editorHoverWidget-border, var(--vscode-widget-border, transparent)); }
-.pair > :has(.combo-open) { grid-column: 1 / -1; }
+/* The field stays in its column. Only the list gets the full width, as model names are long. */
+.pair .combo-list { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; }
