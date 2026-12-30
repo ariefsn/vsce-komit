@@ -14,7 +14,7 @@ export interface Option {
 
 export interface Argument {
 	/** What it is, which is also how the shells know what to offer. */
-	kind: 'setting' | 'value' | 'provider' | 'preset';
+	kind: 'setting' | 'value' | 'provider' | 'preset' | 'branch' | 'stash' | 'path';
 	optional?: boolean;
 	/** Takes every word that follows. */
 	many?: boolean;
@@ -27,6 +27,8 @@ export interface Command {
 	next?: string[];
 	/** What follows the command itself. */
 	args?: Argument[];
+	/** What an option does here, where that differs. */
+	means?: Record<string, string>;
 	more?: string;
 	examples?: string[];
 }
@@ -44,6 +46,9 @@ export const OPTIONS = {
 	title: { value: 'text', about: 'Use this title' },
 	body: { value: 'text', about: 'Use this description' },
 	draft: { about: 'Open it as a draft' },
+	create: { value: 'text', short: 'c', about: 'Create this branch at the current commit' },
+	untracked: { short: 'u', about: 'Include new files' },
+	staged: { about: 'Only what is staged' },
 	name: { value: 'text', about: 'Name of the provider' },
 	url: { value: 'text', about: 'Base URL of its API' },
 	model: { value: 'text', about: 'Model it uses' },
@@ -91,6 +96,56 @@ export const COMMANDS: Record<string, Command> = {
 		options: ['repo'],
 		more: 'Asks before it publishes a branch that is not on a remote yet. When a pre-push hook refuses, it offers to go on without hooks.',
 		examples: ['komit push'],
+	},
+	pull: {
+		about: 'Bring in the commits of the remote branch',
+		options: ['repo'],
+		more: 'Follows pull.rebase and pull.ff of Git. When both sides have commits and neither is set, it asks whether to merge or rebase.',
+		examples: ['komit pull'],
+	},
+	fetch: {
+		about: 'See what is new on the remote, without changing your files',
+		options: ['repo'],
+		examples: ['komit fetch'],
+	},
+	switch: {
+		about: 'Switch to another branch, or create one',
+		options: ['create', 'repo'],
+		args: [{ kind: 'branch', optional: true }],
+		more: 'Without a branch it shows a list to pick from, and - goes back to the one before. Changes that are in the way go into a stash, if you agree.',
+		examples: ['komit switch', 'komit switch develop', 'komit switch -c feat/dark-theme', 'komit switch -'],
+	},
+	stash: {
+		about: 'Put changes away, and bring them back',
+		options: ['message', 'untracked', 'staged', 'repo'],
+		next: ['list', 'show', 'apply', 'pop', 'drop'],
+		means: { message: 'A name to recognize it by' },
+		more: 'Without an action it stashes changed and deleted files.',
+		examples: ['komit stash', 'komit stash -u -m "cart work"', 'komit stash pop'],
+	},
+	'stash list': { about: 'Show the stashes, with their numbers', options: ['repo', 'json'] },
+	'stash show': { about: 'Show the files in a stash', options: ['repo', 'json'], args: [{ kind: 'stash', optional: true }] },
+	'stash apply': { about: 'Bring the changes back and keep the stash', options: ['repo'], args: [{ kind: 'stash', optional: true }] },
+	'stash pop': {
+		about: 'Bring the changes back and drop the stash',
+		options: ['repo'],
+		args: [{ kind: 'stash', optional: true }],
+		more: 'Takes the latest one, or the number you give. A stash that does not fit is kept.',
+		examples: ['komit stash pop', 'komit stash pop 2'],
+	},
+	'stash drop': {
+		about: 'Throw a stash away, after asking',
+		options: ['all', 'repo'],
+		args: [{ kind: 'stash', optional: true }],
+		means: { all: 'Drop every stash' },
+		more: 'Prints how to bring it back.',
+	},
+	discard: {
+		about: 'Throw away changes that are not staged, after asking',
+		options: ['repo'],
+		args: [{ kind: 'path', optional: true, many: true }],
+		more: 'Takes files and folders, or everything when none are given. New files and what is staged are left alone. Prints how to bring the changes back.',
+		examples: ['komit discard src/cart', 'komit discard'],
 	},
 	pr: {
 		about: 'Write a pull request title and description',

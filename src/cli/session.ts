@@ -20,6 +20,8 @@ export interface Session {
 	/** The repository whose own settings count. */
 	root?: string;
 	dialogs: Dialogs;
+	/** The user said no to something that had to be decided. */
+	declined?: boolean;
 }
 
 const sessions = new AsyncLocalStorage<Session>();

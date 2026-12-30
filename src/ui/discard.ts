@@ -34,7 +34,7 @@ export function discardChanges(api: GitAPI, repo: GitRepository, selected: (path
 	});
 }
 
-async function confirmDiscard(api: GitAPI, repo: GitRepository, edited: GitChange[], added: GitChange[]): Promise<boolean> {
+export async function confirmDiscard(api: GitAPI, repo: GitRepository, edited: GitChange[], added: GitChange[]): Promise<boolean> {
 	const accept = 'Discard';
 	const undoable = !edited.length || await backUpFiles(api.git.path, repo.rootUri.fsPath) !== undefined;
 	const all = [...edited, ...added];

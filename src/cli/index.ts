@@ -9,9 +9,10 @@ import { findBinary } from '../core/exec';
 import { systemKeychain } from '../core/keychain';
 import { useKeys } from '../core/keys';
 import { isPerson, requirePerson } from './caller';
-import { pushCommand, undoCommand } from './commands/branch';
+import { fetchCommand, pullCommand, pushCommand, switchCommand, undoCommand } from './commands/branch';
 import { commitCommand, messageCommand, stageTracked } from './commands/commit';
 import { configCommand } from './commands/config';
+import { discardCommand, stashCommand } from './commands/files';
 import { createPrCommand, prCommand } from './commands/pr';
 import { providerCommand } from './commands/provider';
 import { type Desk, Stopped } from './commands/shared';
@@ -32,6 +33,8 @@ declare const KOMIT_VERSION: string;
 /** This file is installed as <home>/agent.js, so the home needs no configuration. */
 const home = process.env.KOMIT_HOME || dirname(__filename);
 const keys = new CliKeys(systemKeychain(home), process.env.KOMIT_API_KEY?.trim());
+/** Needs nobody's yes, and changes nothing. */
+const READ_ONLY = new Set(['stash list', 'stash show']);
 const cancelled = new CancellationTokenSource();
 
 async function main(argv: string[]): Promise<void> {
@@ -64,19 +67,26 @@ async function main(argv: string[]): Promise<void> {
 		});
 	}
 	// A draft lives in the editor window that made it, so that one has to finish it.
-	if (!person || values.id) {
+	if ((!person && !READ_ONLY.has(command)) || values.id) {
 		return unattended(command, values, path, context);
 	}
 
 	stopOnInterrupt();
 	const root = await repositoryRoot(path);
-	await inSession({ home, root, dialogs: terminal }, async () => {
+	await inSession({ home, root, dialogs: person ? terminal : nobody }, async () => {
 		const api = gitApi();
 		const repo = (await api.openRepository!(Uri.file(root) as unknown as vscode.Uri))!;
 		const desk: Desk = {
 			context, api, repo, json: values.json === true,
 			token: cancelled.token as unknown as vscode.CancellationToken,
 		};
+		switch (group) {
+			case 'pull': return pullCommand(desk);
+			case 'fetch': return fetchCommand(desk);
+			case 'switch': return switchCommand(desk, args[0], values.create);
+			case 'stash': return stashCommand(desk, action, args[0], values);
+			case 'discard': return discardCommand(desk, path, args);
+		}
 		switch (command) {
 			case 'message': return messageCommand(desk, values.hint);
 			case 'undo': return undoCommand(desk);

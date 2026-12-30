@@ -6,6 +6,7 @@
 - [Everyday use](#everyday-use)
 - [Commands](#commands)
 - [Options](#options)
+- [Branches, stashes and discarding](#branches-stashes-and-discarding)
 - [Settings](#settings)
 - [Providers](#providers)
 - [Scripts](#scripts)
@@ -110,6 +111,10 @@ Committed 1f3a9c2 on feat/discount-codes
 | `komit commit` | Like `komit`, with options. With `-m` it commits right away, without asking a provider or you |
 | `komit undo` | Takes the last commit back, leaves its changes staged and prints its message |
 | `komit push` | Pushes the branch, and asks before publishing a new one. Never forces |
+| `komit pull`, `komit fetch` | Brings in what is new on the remote, or only looks |
+| `komit switch` | Switches to a [branch](#branches-stashes-and-discarding), or creates one |
+| `komit stash` | Puts changes away and [brings them back](#branches-stashes-and-discarding) |
+| `komit discard` | Throws away changes that are not staged, after asking |
 | `komit pr` | Prints a title and description for the commits of this branch |
 | `komit pr create` | Shows them, pushes if needed, and creates the PR or MR. Needs [`gh`](https://cli.github.com) or [`glab`](https://docs.gitlab.com/cli/), logged in |
 | `komit config …` | Shows and changes [settings](#settings) |
@@ -128,8 +133,11 @@ Add `--help` to any of them for its options and examples.
 | `--repo <path>` | all that work on a repository | Works in that repository instead of the current folder |
 | `--json` | all that print a result | Prints the result as JSON |
 | `--hint <text>` | `komit`, `message`, `commit` | Says what the change is for, when the diff does not |
-| `-m`, `--message <text>` | `commit` | Uses this message instead of a generated one |
-| `-a`, `--all` | `commit` | Stages changed and deleted files first. New files stay out, as with `git commit -a` |
+| `-m`, `--message <text>` | `commit`, `stash` | Uses this message instead of a generated one. The name of a stash |
+| `-a`, `--all` | `commit`, `stash drop` | Stages changed and deleted files first. New files stay out, as with `git commit -a`. For `stash drop`: every stash |
+| `-c`, `--create <name>` | `switch` | Creates this branch |
+| `-u`, `--untracked` | `stash` | Includes new files |
+| `--staged` | `stash` | Takes only what is staged |
 | `--amend` | `commit` | Changes the last commit. Starts from its message |
 | `--no-hooks`, `--no-verify` | `commit` | Skips every Git hook, `prepare-commit-msg` included |
 | `--push` | `commit` | Pushes afterwards |
@@ -146,6 +154,38 @@ komit commit -m "fix: typo in the footer" --push
 komit commit --amend
 komit pr create --base develop --draft
 ```
+
+## Branches, stashes and discarding
+
+| Command | What it does |
+| --- | --- |
+| `komit pull` | Brings in the commits of the remote branch, the way `pull.rebase` and `pull.ff` say. When both sides have commits and neither is set, it asks: merge or rebase |
+| `komit fetch` | Tells how many commits are waiting, without changing your files |
+| `komit switch` | Shows your branches to pick from |
+| `komit switch <branch>` | Switches. `fix` also finds `origin/fix`, and `-` goes back to the branch before |
+| `komit switch -c <name>` | Creates a branch at the current commit (`--create`). Your changes come along |
+| `komit stash` | Stashes changed and deleted files. `-u` (`--untracked`) includes new ones, `--staged` takes only what is staged, `-m` gives it a name |
+| `komit stash list` | Shows the stashes with their numbers |
+| `komit stash show [<number>]` | Shows the files in one |
+| `komit stash apply [<number>]` | Brings the changes back and keeps the stash |
+| `komit stash pop [<number>]` | Brings them back and drops the stash. One that does not fit is kept |
+| `komit stash drop [<number>]` | Throws one away, or all with `--all`, after asking |
+| `komit discard [<path>…]` | Throws away changes that are not staged, in these files and folders or everywhere, after asking |
+
+Without a number, the latest stash is used. Paths count from the current folder, or from `--repo`.
+
+```sh
+komit stash -u -m "cart work"
+komit switch develop
+komit pull
+komit switch -
+komit stash pop
+```
+
+- **Changes in the way of a switch** are never lost: Komit offers to stash them first, and to restore them on the other branch.
+- **`komit discard` leaves new files alone**, because a terminal has no Trash to rely on. The panel does move them there.
+- **Discarding and dropping can be undone**: Komit prints the `git` command that brings the changes back. Git keeps them for some weeks.
+- **When a pull stops on conflicts**, Komit names the files and the `git` commands to go on or to go back. The Komit panel shows them under **Conflicts**.
 
 ## Settings
 
@@ -215,6 +255,8 @@ komit pr --json | jq -r .title
 | `commit` | the same and `commit`, the full hash |
 | `undo` | `message` |
 | `pr` | `repository`, `branch`, `base`, `title`, `body` |
+| `stash list` | a list of `number`, `name`, `branch`, `date`, `commit` |
+| `stash show` | `name`, `branch`, `commit`, and `files` with `path` and `status` |
 | `config list`, `config get` | the settings by name, or the value |
 | `provider list` | a list of `id`, `label`, `type`, `model`, `active`, `only`, `key` (`set` or `not set`, never the key) |
 | `pr create` | `url`, `title`, `base`, `branch`, and `body` in a terminal. Only `url` when there already is one |
@@ -236,7 +278,7 @@ When an editor window has the repository open, it does the work for a script or 
 | By an agent over MCP, without an editor | Yes | Asks you through the agent, if it supports that. Refused otherwise |
 | By an agent or script in a shell, without an editor | Yes | Refused |
 
-`komit.agent.commit` and `komit.agent.createPr` change this for agents and scripts: `allow` skips the question and `never` always refuses. Amending, undoing, pushing and skipping hooks are only for you.
+`komit.agent.commit` and `komit.agent.createPr` change this for agents and scripts: `allow` skips the question and `never` always refuses. Everything else that changes something is only for you: amending, undoing, skipping hooks, pushing, pulling, switching, stashing, discarding, and settings.
 
 ## Repositories you do not know
 

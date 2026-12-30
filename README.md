@@ -133,6 +133,8 @@ The same Komit, with no editor open: your settings, API keys and prompts are sha
 | `komit commit` | Like `komit`, with options: `-a`, `-m`, `--amend`, `--no-hooks`, `--push`, `--hint` |
 | `komit undo` | Takes the last commit back and leaves its changes staged |
 | `komit push` | Pushes the branch, and asks before publishing a new one. Never forces |
+| `komit pull`, `komit fetch`, `komit switch` | Sync and change branches |
+| `komit stash`, `komit discard` | Put changes away, bring them back, or throw them away |
 | `komit pr` | Prints a PR title and description |
 | `komit pr create` | Shows them, then creates the PR or MR |
 | `komit config` | Shows and changes your settings |

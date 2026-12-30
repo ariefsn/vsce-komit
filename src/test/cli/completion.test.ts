@@ -9,6 +9,9 @@ import { type CommandLine, commandLine, supported } from './fixture';
 
 const has = (program: string) => spawnSync(program, ['--version']).status === 0;
 
+/** Whoever runs the tests may have the command installed, which must not be the one that is tested. */
+const withoutKomit = () => (process.env.PATH ?? '').split(':').filter(dir => !existsSync(join(dir, 'komit'))).join(':');
+
 /** Types into a real zsh and returns the line as it is after Tab. */
 const ZSH = `
 import json, os, pty, re, select, sys, time
@@ -72,6 +75,12 @@ suite('completion', function () {
 			assert.deepStrictEqual(bash(program, 'config', 'set', 'body'), ['bodyStyle']);
 			assert.deepStrictEqual(bash(program, 'config', 'set', 'bodyStyle', ''), ['bullets', 'prose', 'none']);
 			assert.deepStrictEqual(bash(program, 'config', 'set', 'conventionalCommits', 't'), ['true']);
+			assert.deepStrictEqual(bash(program, 'switch', 'feat/'), ['feat/alpha']);
+			assert.deepStrictEqual(bash(program, 'stash', 'p'), ['pop']);
+			f.write('a.txt', 'x\n');
+			assert.deepStrictEqual(bash(program, 'discard', ''), ['a.txt']);
+			f.git('stash', '-q');
+			assert.deepStrictEqual(bash(program, 'stash', 'pop', ''), ['0']);
 			assert.deepStrictEqual(bash(program, 'provider', 'add', 'open'), ['opencode-cli', 'openai', 'openrouter']);
 			assert.deepStrictEqual(bash(program, 'provider', 'use', 'f'), ['fake']);
 			assert.deepStrictEqual(bash(program, 'provider', 'use', 'fake', '--for', ''), ['commit', 'pr']);
@@ -92,18 +101,25 @@ PROMPT='READY>'; RPROMPT=''
 show-line() { print -rn -- "LINE<<$BUFFER>>END" }
 zle -N show-line; bindkey '^Xp' show-line; bindkey '^U' kill-whole-line
 `);
-		const job = { cwd: f.cwd, lines, env: { PATH: process.env.PATH, HOME: home, ZDOTDIR: home, TERM: 'xterm', LANG: 'en_US.UTF-8', KOMIT_HOME: f.home } };
+		const job = { cwd: f.cwd, lines, env: { PATH: withoutKomit(), HOME: home, ZDOTDIR: home, TERM: 'xterm', LANG: 'en_US.UTF-8', KOMIT_HOME: f.home } };
 		const out = execFileSync('python3', ['-c', ZSH], { input: JSON.stringify(job), encoding: 'utf8' });
 		return JSON.parse(out) as { start: string; out: { line: string | null; shown: string }[] };
 	}
 	const LINES = ['komit mes', 'komit commit --am', 'komit pr cr', 'komit pr create --base fea', 'komit com', 'komit pr --base \\$',
-		'komit config set bodyS', 'komit config set bodyStyle pr', 'komit provider use fa', 'komit provider use fake --for c', 'komit provider add claude'];
+		'komit config set bodyS', 'komit config set bodyStyle pr', 'komit provider use fa', 'komit provider use fake --for c', 'komit provider add claude',
+		'komit switch fea', 'komit stash po', 'komit stash pop ', 'komit discard a'];
+	const prepare = () => {
+		f.write('a.txt', 'x\n');
+		f.git('stash', 'push', '-q', '-m', 'a: b\\c');
+		f.write('a.txt', 'y\n');
+	};
 	function check({ start, out }: ReturnType<typeof zsh>) {
 		assert.deepStrictEqual(out.slice(0, 4).map(o => o.line?.trimEnd()),
 			['komit message', 'komit commit --amend', 'komit pr create', 'komit pr create --base feat/alpha'], start);
 		assert.match(out[4].shown, /commit[\s\S]*The same as komit, with options/);
 		assert.deepStrictEqual(out.slice(6).map(o => o.line?.trimEnd()), ['komit config set bodyStyle', 'komit config set bodyStyle prose',
-			'komit provider use fake', 'komit provider use fake --for commit', 'komit provider add claude-cli']);
+			'komit provider use fake', 'komit provider use fake --for commit', 'komit provider add claude-cli',
+			'komit switch feat/alpha', 'komit stash pop', 'komit stash pop 0', 'komit discard a.txt']);
 		const quoted = out[5].line!.replace('komit pr --base ', '');
 		assert.strictEqual(execFileSync('zsh', ['-fc', `print -rn -- ${quoted}`], { cwd: f.cwd, encoding: 'utf8' }), danger);
 		assert.ok(!existsSync(join(f.cwd, 'pwned')));
@@ -113,6 +129,7 @@ zle -N show-line; bindkey '^Xp' show-line; bindkey '^U' kill-whole-line
 		if (!has('zsh')) {
 			this.skip();
 		}
+		prepare();
 		const plugin = `source "${f.home}/shell/zsh/komit.plugin.zsh"`;
 		const init = 'autoload -Uz compinit && compinit -u';
 		check(zsh(`${init}\n${plugin}`, LINES));
@@ -125,6 +142,7 @@ zle -N show-line; bindkey '^Xp' show-line; bindkey '^U' kill-whole-line
 		if (!has('zsh') || !existsSync(join(omz, 'oh-my-zsh.sh'))) {
 			this.skip();
 		}
+		prepare();
 		const custom = join(f.dir, 'custom');
 		mkdirSync(join(custom, 'plugins'), { recursive: true });
 		symlinkSync(join(f.home, 'shell/zsh'), join(custom, 'plugins/komit'));

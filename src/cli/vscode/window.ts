@@ -6,12 +6,22 @@ import { CancellationTokenSource } from './events';
 const EDITOR_ONLY = new Set(['Show Details', 'Show Git Output', 'Manage Workspace Trust', 'Select Provider', 'Select Model']);
 
 let lastError = '';
+let open: Promise<unknown> = Promise.resolve();
+
+/** Settles once nothing is being asked. Not every question is waited for by the code that asks it. */
+export const dialogsClosed = () => open.catch(() => undefined);
 
 async function message(text: string, rest: unknown[]): Promise<string | undefined> {
-	const options = typeof rest[0] === 'object' ? rest[0] as { detail?: string } : undefined;
+	const options = typeof rest[0] === 'object' ? rest[0] as { detail?: string; modal?: boolean } : undefined;
 	const buttons = rest.filter((item): item is string => typeof item === 'string' && !EDITOR_ONLY.has(item));
 	if (buttons.length) {
-		return session().dialogs.ask({ text, detail: options?.detail, buttons });
+		const asked = session().dialogs.ask({ text, detail: options?.detail, buttons });
+		open = asked;
+		const picked = await asked;
+		if (options?.modal && !picked) {
+			session().declined = true;
+		}
+		return picked;
 	}
 	if (!lastError || !text.includes(lastError)) {
 		note(text);

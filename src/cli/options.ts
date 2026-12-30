@@ -28,10 +28,10 @@ function wrap(text: string): string {
 	return text.replace(/(.{1,80})(?: +|$)/g, '$1\n').trimEnd();
 }
 
-function optionLines(names: string[]): string {
+function optionLines(names: string[], means: Record<string, string> = {}): string {
 	const rows = names.map(name => {
 		const { short, value, about } = OPTIONS[name as OptionName] as Option;
-		return [`  ${short ? `-${short}, ` : '    '}--${name}${value ? ` <${value}>` : ''}`, about];
+		return [`  ${short ? `-${short}, ` : '    '}--${name}${value ? ` <${value}>` : ''}`, means[name] ?? about];
 	});
 	const width = Math.max(...rows.map(([left]) => left.length)) + 3;
 	return rows.map(([left, about]) => left.padEnd(width) + about).join('\n');
@@ -48,12 +48,12 @@ export function help(command: string): string {
 			FOOTER,
 		].join('\n\n');
 	}
-	const { about, options, next, more, examples } = COMMANDS[command];
+	const { about, options, next, more, examples, means } = COMMANDS[command];
 	return [
 		`Usage: ${usage(command)} [options]`,
 		wrap(`${about}.${more ? ` ${more}` : ''}`),
 		...(next ? [next.map(word => `  ${`komit ${command} ${word}`.padEnd(24)}${COMMANDS[`${command} ${word}`].about}`).join('\n')] : []),
-		`Options\n${optionLines([...options, 'help'])}`,
+		`Options\n${optionLines([...options, 'help'], means)}`,
 		...(examples ? [`Examples\n${examples.map(example => `  ${example}`).join('\n')}`] : []),
 	].join('\n\n') + '\n';
 }

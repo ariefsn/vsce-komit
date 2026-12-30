@@ -19,7 +19,7 @@ function bashWords({ kind }: Argument): string {
 	switch (kind) {
 		case 'setting': return `words=${quote(CONFIG_SETTINGS.map(s => s.key).join(' '))}`;
 		case 'preset': return `words=${quote(PRESETS.map(p => p.id).join(' '))}`;
-		case 'provider': return 'providers=yes';
+		case 'provider': case 'branch': case 'stash': case 'path': return `from=${kind}`;
 		default: return 'words=\'\'';
 	}
 }
@@ -51,7 +51,7 @@ _komit() {
 		prev="\${COMP_WORDS[COMP_CWORD-2]}"
 	fi
 
-	local command='' repo='.' words='' options='' providers='' word i
+	local command='' repo='.' words='' options='' from='' word i
 	for ((i = 1; i < COMP_CWORD; i++)); do
 		word="\${COMP_WORDS[i]}"
 		case "$word" in
@@ -75,30 +75,31 @@ _komit() {
 				COMPREPLY+=("$word")
 			done < <(compgen -d -- "$cur")
 			return ;;
-		${flags(taking('branch')).join('|')})
-			[[ $repo == '~'* ]] && repo="$HOME\${repo#\\~}"
-			# Quoted, because the name of a branch can hold a command.
-			while IFS= read -r word; do
-				[[ $word == "$cur"* ]] && COMPREPLY+=("$(printf '%q' "$word")")
-			done < <(git -C "$repo" for-each-ref --format='%(refname:short)' refs/heads refs/remotes 2>/dev/null)
-			return ;;
+		${flags(taking('branch')).join('|')}) from=branch ;;
 ${choosing.map(name => `		--${name}) words=${quote(option(name).choices!.join(' '))} ;;`).join('\n')}
 		${free.join('|')})
 			return ;;
 	esac
 
-	if [[ -z $words ]]; then
+	if [[ -z $words && -z $from ]]; then
 		case "$command" in
 ${cases.join('\n')}
 		esac
 		if [[ $cur == -* ]]; then
-			words="$options" providers=''
+			words="$options" from=''
 		fi
 	fi
-	if [[ -n $providers ]]; then
+	if [[ -n $from ]]; then
+		[[ $repo == '~'* ]] && repo="$HOME\${repo#\\~}"
+		# Quoted, because the name of a branch or file can hold a command.
 		while IFS= read -r word; do
 			[[ -n $word && $word == "$cur"* ]] && COMPREPLY+=("$(printf '%q' "$word")")
-		done < <("\${COMP_WORDS[0]/#\~/$HOME}" provider list --ids 2>/dev/null)
+		done < <(case $from in
+			(provider) "\${COMP_WORDS[0]/#\~/$HOME}" provider list --ids ;;
+			(branch) git -C "$repo" for-each-ref --format='%(refname:short)' refs/heads refs/remotes ;;
+			(stash) git -C "$repo" stash list --format=%gd | sed 's/[^0-9]//g' ;;
+			(path) git -C "$repo" -c core.quotePath=false diff --name-only --relative ;;
+		esac 2>/dev/null)
 		return
 	fi
 	while IFS= read -r word; do
@@ -111,21 +112,21 @@ complete -F _komit komit
 }
 
 /** Everything _arguments needs to know about one option. */
-function zshOption(name: string): string {
+function zshOption(name: string, means: Record<string, string> = {}): string {
 	const { short, value, about, choices } = option(name);
 	const action = value === 'path' ? '_files -/' : value === 'branch' ? '_komit_branches' : choices ? `(${choices.join(' ')})` : ' ';
-	const rest = `[${about.replace(/[[\]\\]/g, '\\$&')}]${value ? `:${value}:${action}` : ''}`;
+	const rest = `[${(means[name] ?? about).replace(/[[\]\\]/g, '\\$&')}]${value ? `:${value}:${action}` : ''}`;
 	const long = `--${name}${value ? '=' : ''}`;
 	return short
 		? `'(-${short} --${name})'{-${short}${value ? '+' : ''},${long}}${quote(rest)}`
 		: quote(long + rest);
 }
 
-function zshCommand(name: string, { options, next, args = [] }: Command, indent: string): string {
+function zshCommand(name: string, { options, next, means, args = [] }: Command, indent: string): string {
 	const line = (text: string) => `${indent}	${text}`;
 	const own = [
-		...[...options, 'help'].map(zshOption),
-		...args.map(({ kind, many }, i) => quote(`${many ? '*' : i + 1}:${kind}:_komit_${kind}s`)),
+		...[...options, 'help'].map(name => zshOption(name, means)),
+		...args.map(({ kind, many }, i) => quote(`${many ? '*' : i + 1}:${kind}:_komit_${kind}${/(s|sh|ch)$/.test(kind) ? 'e' : ''}s`)),
 	];
 	if (!next) {
 		return `${indent}_arguments -s \\\n${own.map(line).join(' \\\n')}`;
@@ -176,6 +177,22 @@ _komit_presets() {
 ${PRESETS.map(p => `		${quote(`${p.id}:${p.label}`)}`).join('\n')}
 	)
 	_describe -t presets 'kind of provider' presets
+}
+
+_komit_stashes() {
+	local -a stashes
+	local line i=0 repo=\${opt_args[--repo]:-.}
+	for line in \${(f)"$(git -C \${~\${(Q)repo}} stash list --format=%gs 2>/dev/null)"}; do
+		stashes+=("$((i++)):\${\${line//\\\\/\\\\\\\\}//:/\\\\:}")
+	done
+	_describe -V -t stashes stash stashes
+}
+
+_komit_paths() {
+	local -a paths
+	local repo=\${opt_args[--repo]:-.}
+	paths=(\${(f)"$(git -C \${~\${(Q)repo}} -c core.quotePath=false diff --name-only --relative 2>/dev/null)"})
+	compadd -a paths
 }
 
 _komit_providers() {
