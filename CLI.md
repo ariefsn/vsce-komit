@@ -8,6 +8,7 @@
 - [Options](#options)
 - [Split commits](#split-commits)
 - [Branches, stashes and discarding](#branches-stashes-and-discarding)
+- [History and tags](#history-and-tags)
 - [Settings](#settings)
 - [Providers](#providers)
 - [Scripts](#scripts)
@@ -117,6 +118,8 @@ Committed 1f3a9c2 on feat/discount-codes
 | `komit switch` | Switches to a [branch](#branches-stashes-and-discarding), or creates one |
 | `komit stash` | Puts changes away and [brings them back](#branches-stashes-and-discarding) |
 | `komit discard` | Throws away changes that are not staged, after asking |
+| `komit graph` | Shows the [history](#history-and-tags) with its branches |
+| `komit tag` | Creates, shows, pushes and deletes [tags](#history-and-tags) |
 | `komit pr` | Prints a title and description for the commits of this branch |
 | `komit pr create` | Shows them, pushes if needed, and creates the PR or MR. Needs [`gh`](https://cli.github.com) or [`glab`](https://docs.gitlab.com/cli/), logged in |
 | `komit config …` | Shows and changes [settings](#settings) |
@@ -135,8 +138,11 @@ Add `--help` to any of them for its options and examples.
 | `--repo <path>` | all that work on a repository | Works in that repository instead of the current folder |
 | `--json` | all that print a result | Prints the result as JSON |
 | `--hint <text>` | `komit`, `message`, `commit`, `split` | Says what the change is for, when the diff does not |
-| `-m`, `--message <text>` | `commit`, `stash` | Uses this message instead of a generated one. The name of a stash |
-| `-a`, `--all` | `commit`, `stash drop` | Stages changed and deleted files first. New files stay out, as with `git commit -a`. For `stash drop`: every stash |
+| `-m`, `--message <text>` | `commit`, `stash`, `tag` | Uses this message instead of a generated one. The name of a stash, or the message of a tag |
+| `-a`, `--all` | `commit`, `stash drop`, `graph`, `tag push` | Stages changed and deleted files first. New files stay out, as with `git commit -a`. For the others: every stash, branch or tag |
+| `-n`, `--limit <number>` | `graph` | How many commits to show |
+| `--at <commit>` | `tag` | Tags this commit instead of the last one |
+| `--remote` | `tag list`, `tag delete` | Asks the remote too, or deletes there |
 | `-c`, `--create <name>` | `switch` | Creates this branch |
 | `-u`, `--untracked` | `stash` | Includes new files |
 | `--staged` | `stash` | Takes only what is staged |
@@ -224,6 +230,27 @@ komit stash pop
 - **Discarding and dropping can be undone**: Komit prints the `git` command that brings the changes back. Git keeps them for some weeks.
 - **When a pull stops on conflicts**, Komit names the files and the `git` commands to go on or to go back. The Komit panel shows them under **Conflicts**.
 
+## History and tags
+
+| Command | What it does |
+| --- | --- |
+| `komit graph` | Shows the last 30 commits of this branch. `--all` shows every branch, `-n` (`--limit`) how many |
+| `komit tag` or `komit tag list` | Shows your tags. `komit tag list --remote` also asks the remote which ones it has |
+| `komit tag <name>` | Creates a tag at the last commit, or at another one with `--at`. `-m` gives it a message, which also keeps who made it and when |
+| `komit tag push <name>` | Pushes one tag, or all that the remote does not have with `--all` |
+| `komit tag delete <name>` | Deletes the tag here. With `--remote`, deletes it there instead |
+
+```sh
+komit graph --all -n 100
+komit tag v1.2.0 -m "Dark theme"
+komit tag push v1.2.0
+```
+
+- **An arrow (`↑`) in the graph** marks commits that no remote has yet.
+- **Pushing and deleting always ask first.** A tag that the remote has for another commit is never replaced.
+- **Before a push, Komit warns you** when the repository has workflows that a tag may start, such as a release.
+- **Deleting a tag here** prints the command that brings it back. Deleting one on the remote cannot be undone there, but your own copy stays.
+
 ## Settings
 
 | Command | What it does |
@@ -295,6 +322,8 @@ komit pr --json | jq -r .title
 | `pr` | `repository`, `branch`, `base`, `title`, `body` |
 | `stash list` | a list of `number`, `name`, `branch`, `date`, `commit` |
 | `stash show` | `name`, `branch`, `commit`, and `files` with `path` and `status` |
+| `graph` | a list of `commit`, `parents`, `author`, `date`, `subject`, `refs`, `pushed` |
+| `tag list` | a list of `name`, `commit`, `message`, `date`, and with `--remote` also `remote` (`same`, `missing`, `different` or `only`) |
 | `config list`, `config get` | the settings by name, or the value |
 | `provider list` | a list of `id`, `label`, `type`, `model`, `active`, `only`, `key` (`set` or `not set`, never the key) |
 | `pr create` | `url`, `title`, `base`, `branch`, and `body` in a terminal. Only `url` when there already is one |
@@ -318,7 +347,7 @@ When an editor window has the repository open, it does the work for a script or 
 
 `komit.agent.commit` and `komit.agent.createPr` change this for agents and scripts: `allow` skips the question and `never` always refuses. An agent can use `komit_split` over MCP too; you then agree to all of its commits in one question.
 
-Everything else that changes something is only for you: amending, undoing, skipping hooks, pushing, pulling, switching, stashing, discarding, and settings.
+Everything else that changes something is only for you: amending, undoing, skipping hooks, pushing, pulling, switching, stashing, discarding, tags, and settings. Agents can read the history, the stashes and the tags.
 
 ## Repositories you do not know
 

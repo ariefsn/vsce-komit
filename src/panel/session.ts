@@ -6,10 +6,12 @@ import { resolveRepository } from '../git/repositories';
 import type { GlobalMessage, MessageOf, RepoMessage, SettingScope } from './messages';
 import { AgentStore } from './agent-store';
 import { BranchStore } from './branch-store';
+import { GraphStore } from './graph-store';
 import { ModelStore } from './model-store';
 import { PrStore } from './pr-store';
 import { SplitStore } from './split-store';
 import { StashStore } from './stash-store';
+import { TagStore } from './tag-store';
 
 /** What the panel is showing and doing. Shared by the state builder and the handlers. */
 export class Session {
@@ -25,6 +27,8 @@ export class Session {
 	readonly branches: BranchStore;
 	readonly stashes: StashStore;
 	readonly split: SplitStore;
+	readonly graph: GraphStore;
+	readonly tags: TagStore;
 
 	constructor(
 		readonly context: vscode.ExtensionContext,
@@ -37,6 +41,8 @@ export class Session {
 		this.agents = new AgentStore(update);
 		this.branches = new BranchStore(context, api, update);
 		this.stashes = new StashStore(context, api, update);
+		this.graph = new GraphStore(api, update);
+		this.tags = new TagStore(context, api, update);
 		this.split = new SplitStore(context, api, update);
 	}
 
@@ -46,6 +52,13 @@ export class Session {
 		}
 		return this.api.repositories.find(r => r.rootUri.toString() === this.root)
 			?? resolveRepository(this.api, undefined);
+	}
+
+	/** Something moved in this repository. Nothing is read again before it shows. */
+	invalidate(repo: GitRepository): void {
+		this.stashes.invalidate(repo);
+		this.graph.invalidate(repo);
+		this.tags.invalidate(repo);
 	}
 
 	requireRepo(root: string | undefined): GitRepository {

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import type { GitRepository } from '../git/api';
 
-export type Work = 'commit' | 'push' | 'pull' | 'fetch' | 'switch' | 'discard' | 'stash' | 'operation';
+export type Work = 'commit' | 'push' | 'pull' | 'fetch' | 'switch' | 'discard' | 'stash' | 'operation' | 'tag';
 
 /** What each repository is doing to itself, so a second click does nothing and two actions never mix. */
 const running = new Map<string, Work>();

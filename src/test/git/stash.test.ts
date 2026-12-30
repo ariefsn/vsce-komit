@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { cleanStashName } from '../../generate/stash-name';
 import { listStashes, parseSubject, stashFiles } from '../../git/stash';
 import { apply, drop, pop, stash } from '../../ui/stash';
+import { workOf } from '../../ui/busy';
 import { openTestRepository, type TestRepository, until } from './fixture';
 
 suite('stashes', function () {
@@ -96,7 +97,7 @@ suite('stashes', function () {
 		await until(() => t.git('stash', 'list').split('\n').length === 3, 'the undo');
 		assert.deepStrictEqual(await names(), ['two', 'three', 'one']);
 
-		await new Promise(resolve => setTimeout(resolve, 300));
+		await until(() => workOf(t.repo) === undefined, 'finishing the undo');
 		const before = await list();
 		await drop(t.api, t.repo);
 		assert.deepStrictEqual(await names(), []);

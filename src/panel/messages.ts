@@ -69,6 +69,14 @@ export type RepoMessage =
 	| { type: 'splitRemove'; commit: number }
 	/** All of them when none is named. */
 	| { type: 'splitCommit'; commit?: number }
+	| { type: 'graphScope'; all: boolean }
+	| { type: 'graphMore' | 'askTags' | 'pushAllTags' | 'cancelTagMessage' }
+	| { type: 'showCommit' | 'copyCommit'; id: string }
+	| { type: 'openCommitFile'; id: string; path: string }
+	/** At the last commit when none is named. */
+	| { type: 'createTag'; name: string; message: string; id?: string }
+	| { type: 'proposeTagMessage'; id?: string }
+	| { type: 'pushTag' | 'deleteTag' | 'deleteRemoteTag'; name: string }
 	| { type: 'push' | 'pull' | 'fetch' | 'loadBranches' | 'proposeBranch' | 'cancelProposal' }
 	| { type: 'switchBranch' | 'createBranch'; name: string }
 	| { type: 'base'; value: string }

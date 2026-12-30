@@ -4,6 +4,7 @@ import type { GlobalHandlers, RepoHandlers, Session } from '../session';
 import { changeHandlers } from './changes';
 import { commitHandlers } from './commit';
 import { generalHandlers } from './general';
+import { graphHandlers } from './graph';
 import { prHandlers } from './pr';
 import { providerHandlers } from './providers';
 import { settingsHandlers } from './settings';
@@ -11,7 +12,7 @@ import { splitHandlers } from './split';
 import { syncHandlers } from './sync';
 
 const globalHandlers: GlobalHandlers = { ...generalHandlers, ...providerHandlers, ...settingsHandlers };
-const repoHandlers: RepoHandlers = { ...commitHandlers, ...prHandlers, ...syncHandlers, ...changeHandlers, ...splitHandlers };
+const repoHandlers: RepoHandlers = { ...commitHandlers, ...prHandlers, ...syncHandlers, ...changeHandlers, ...splitHandlers, ...graphHandlers };
 
 type AnyGlobal = (session: Session, message: Envelope) => unknown;
 type AnyRepo = (session: Session, repo: GitRepository, message: Envelope) => unknown;

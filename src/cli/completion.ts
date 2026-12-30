@@ -19,7 +19,7 @@ function bashWords({ kind }: Argument): string {
 	switch (kind) {
 		case 'setting': return `words=${quote(CONFIG_SETTINGS.map(s => s.key).join(' '))}`;
 		case 'preset': return `words=${quote(PRESETS.map(p => p.id).join(' '))}`;
-		case 'provider': case 'branch': case 'stash': case 'path': return `from=${kind}`;
+		case 'provider': case 'branch': case 'stash': case 'path': case 'tag': return `from=${kind}`;
 		default: return 'words=\'\'';
 	}
 }
@@ -32,12 +32,13 @@ export function bashCompletion(): string {
 	const free = others.filter(flag => !choosing.some(name => flag === `--${name}`));
 	const cases = Object.entries(COMMANDS).flatMap(([name, { options, next = [], args = [] }]) => {
 		const own = `options=${quote(flags([...options, 'help', ...(name ? [] : ['version'])]).join(' '))}`;
-		const words = args.length ? bashWords(args[0]) : `words=${quote((name ? next : first.map(([word]) => word)).join(' '))}`;
+		// A name that is still to be made up cannot be completed.
+		const words = args.length && !next.length ? bashWords(args[0]) : `words=${quote((name ? next : first.map(([word]) => word)).join(' '))}`;
 		return [
 			`		${quote(name)}) ${words}; ${own} ;;`,
 			...(name === 'config set' ? CONFIG_SETTINGS.filter(s => valuesOf(s).length).map(s =>
 				`		${quote(`${name} ${s.key}`)}) words=${quote(valuesOf(s).join(' '))}; ${own} ;;`) : []),
-			...(args.length ? [`		${quote(`${name} `)}*) ${own} ;;`] : []),
+			...(args.length && !next.length ? [`		${quote(`${name} `)}*) ${own} ;;`] : []),
 		];
 	});
 	return `# Completion of the komit command for bash. Made by Komit; changes are overwritten.
@@ -98,6 +99,7 @@ ${cases.join('\n')}
 			(provider) "\${COMP_WORDS[0]/#\~/$HOME}" provider list --ids ;;
 			(branch) git -C "$repo" for-each-ref --format='%(refname:short)' refs/heads refs/remotes ;;
 			(stash) git -C "$repo" stash list --format=%gd | sed 's/[^0-9]//g' ;;
+			(tag) git -C "$repo" for-each-ref --sort=-creatordate --format='%(refname:lstrip=2)' refs/tags ;;
 			(path) git -C "$repo" -c core.quotePath=false diff --name-only --relative ;;
 		esac 2>/dev/null)
 		return
@@ -126,7 +128,7 @@ function zshCommand(name: string, { options, next, means, args = [] }: Command, 
 	const line = (text: string) => `${indent}	${text}`;
 	const own = [
 		...[...options, 'help'].map(name => zshOption(name, means)),
-		...args.map(({ kind, many }, i) => quote(`${many ? '*' : i + 1}:${kind}:_komit_${kind}${/(s|sh|ch)$/.test(kind) ? 'e' : ''}s`)),
+		...(next ? [] : args).map(({ kind, many }, i) => quote(`${many ? '*' : i + 1}:${kind}:_komit_${kind}${/(s|sh|ch)$/.test(kind) ? 'e' : ''}s`)),
 	];
 	if (!next) {
 		return `${indent}_arguments -s \\\n${own.map(line).join(' \\\n')}`;
@@ -186,6 +188,13 @@ _komit_stashes() {
 		stashes+=("$((i++)):\${\${line//\\\\/\\\\\\\\}//:/\\\\:}")
 	done
 	_describe -V -t stashes stash stashes
+}
+
+_komit_tags() {
+	local -a tags
+	local repo=\${opt_args[--repo]:-.}
+	tags=(\${(f)"$(git -C \${~\${(Q)repo}} for-each-ref --sort=-creatordate --format='%(refname:lstrip=2)' refs/tags 2>/dev/null)"})
+	compadd -V tags -a tags
 }
 
 _komit_paths() {

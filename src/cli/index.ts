@@ -1,5 +1,6 @@
 import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type * as vscode from 'vscode';
 import { serveMcp } from '../agent/mcp/server';
 import { type AgentAction, agentPermission } from '../agent/permission';
@@ -13,6 +14,7 @@ import { fetchCommand, pullCommand, pushCommand, switchCommand, undoCommand } fr
 import { commitCommand, messageCommand, stageTracked } from './commands/commit';
 import { configCommand } from './commands/config';
 import { discardCommand, stashCommand } from './commands/files';
+import { graphCommand, tagCommand } from './commands/history';
 import { createPrCommand, prCommand } from './commands/pr';
 import { providerCommand } from './commands/provider';
 import { describeMade, splitCommand } from './commands/split';
@@ -36,7 +38,7 @@ declare const KOMIT_VERSION: string;
 const home = process.env.KOMIT_HOME || dirname(__filename);
 const keys = new CliKeys(systemKeychain(home), process.env.KOMIT_API_KEY?.trim());
 /** Needs nobody's yes, and changes nothing. */
-const READ_ONLY = new Set(['stash list', 'stash show']);
+const READ_ONLY = new Set(['stash list', 'stash show', 'graph', 'tag list']);
 const cancelled = new CancellationTokenSource();
 
 async function main(argv: string[]): Promise<void> {
@@ -87,6 +89,8 @@ async function main(argv: string[]): Promise<void> {
 			case 'fetch': return fetchCommand(desk);
 			case 'switch': return switchCommand(desk, args[0], values.create);
 			case 'stash': return stashCommand(desk, action, args[0], values);
+			case 'graph': return graphCommand(desk, values.all === true, values.limit);
+			case 'tag': return tagCommand(desk, action, args[0], values);
 			case 'discard': return discardCommand(desk, path, args);
 		}
 		switch (command) {
@@ -230,7 +234,10 @@ function describe(error: unknown): string {
 	return keys.explain(message) + details;
 }
 
-main(process.argv.slice(2)).catch(error => {
+main(process.argv.slice(2)).catch(async error => {
+	// Ctrl+C reaches the programs Komit started as well. One of them can end, and look
+	// like a failure, just before the signal is noticed here.
+	await sleep(100);
 	if (error instanceof CancellationError || cancelled.token.isCancellationRequested) {
 		note('Cancelled.');
 		process.exitCode = 130;

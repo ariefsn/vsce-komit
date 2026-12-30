@@ -46,6 +46,7 @@ function receive(next: State): void {
 	}
 	if (state && state.root !== next.root) {
 		store.stashForm = undefined;
+		store.tagForm = undefined;
 	}
 	store.redrawAnyway = false;
 	store.state = next;

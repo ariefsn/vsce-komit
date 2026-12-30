@@ -77,6 +77,13 @@ Below the changed files:
 - **Stashes** puts changes away under a name, which Komit can suggest: tracked files, new ones too, or only what is staged. Start with **Stash…** in the **⋯** menu; the card itself is only there while you have stashes. Click a stash to see its files, then apply, pop or drop it. A stash that does not fit is always kept, and a dropped one can be undone.
 - **Conflicts** shows up while a merge, rebase, cherry-pick or revert waits for you. Click a file to resolve it, tick it off, then **Continue**, or **Abort** to go back.
 
+The **Graph** tab shows the history:
+
+- **All branches**, or only yours, with a line in its own color for each. A ring instead of a dot is a commit that is not pushed yet.
+- Click a commit for its full message and its files, and a file for what changed in it. From there you can also copy its SHA or tag it.
+- **Tags** lists your tags. Open it to see which of them the remote has. **Create Tag** makes one at the last commit or at the one you clicked, and can write its message from the commits since the tag before.
+- Pushing and deleting tags always asks first. A tag that the remote has for something else is never replaced, and Komit tells you when pushing one may start a release.
+
 Changed files are grouped by folder. The icon next to **Staged** and **Changes** switches between that tree and a flat list, for the files in a stash too, and so does `komit.panel.fileView`. The arrows beside it collapse or expand every folder at once.
 
 With several repositories open, a picker at the top says which one you are working on and how many changes each has.
@@ -138,6 +145,7 @@ The same Komit, with no editor open: your settings, API keys and prompts are sha
 | `komit push` | Pushes the branch, and asks before publishing a new one. Never forces |
 | `komit pull`, `komit fetch`, `komit switch` | Sync and change branches |
 | `komit stash`, `komit discard` | Put changes away, bring them back, or throw them away |
+| `komit graph`, `komit tag` | Look at the history, and manage tags |
 | `komit pr` | Prints a PR title and description |
 | `komit pr create` | Shows them, then creates the PR or MR |
 | `komit config` | Shows and changes your settings |

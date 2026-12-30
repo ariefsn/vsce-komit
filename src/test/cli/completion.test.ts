@@ -77,6 +77,9 @@ suite('completion', function () {
 			assert.deepStrictEqual(bash(program, 'config', 'set', 'conventionalCommits', 't'), ['true']);
 			assert.deepStrictEqual(bash(program, 'switch', 'feat/'), ['feat/alpha']);
 			assert.deepStrictEqual(bash(program, 'stash', 'p'), ['pop']);
+			f.git('tag', 'v1');
+			assert.deepStrictEqual(bash(program, 'tag', 'p'), ['push']);
+			assert.deepStrictEqual(bash(program, 'tag', 'push', ''), ['v1']);
 			f.write('a.txt', 'x\n');
 			assert.deepStrictEqual(bash(program, 'discard', ''), ['a.txt']);
 			f.git('stash', '-q');
@@ -107,8 +110,9 @@ zle -N show-line; bindkey '^Xp' show-line; bindkey '^U' kill-whole-line
 	}
 	const LINES = ['komit mes', 'komit commit --am', 'komit pr cr', 'komit pr create --base fea', 'komit com', 'komit pr --base \\$',
 		'komit config set bodyS', 'komit config set bodyStyle pr', 'komit provider use fa', 'komit provider use fake --for c', 'komit provider add claude',
-		'komit switch fea', 'komit stash po', 'komit stash pop ', 'komit discard a'];
+		'komit switch fea', 'komit stash po', 'komit stash pop ', 'komit discard a', 'komit tag de', 'komit tag delete v'];
 	const prepare = () => {
+		f.git('tag', '-f', 'v1');
 		f.write('a.txt', 'x\n');
 		f.git('stash', 'push', '-q', '-m', 'a: b\\c');
 		f.write('a.txt', 'y\n');
@@ -119,7 +123,7 @@ zle -N show-line; bindkey '^Xp' show-line; bindkey '^U' kill-whole-line
 		assert.match(out[4].shown, /commit[\s\S]*The same as komit, with options/);
 		assert.deepStrictEqual(out.slice(6).map(o => o.line?.trimEnd()), ['komit config set bodyStyle', 'komit config set bodyStyle prose',
 			'komit provider use fake', 'komit provider use fake --for commit', 'komit provider add claude-cli',
-			'komit switch feat/alpha', 'komit stash pop', 'komit stash pop 0', 'komit discard a.txt']);
+			'komit switch feat/alpha', 'komit stash pop', 'komit stash pop 0', 'komit discard a.txt', 'komit tag delete', 'komit tag delete v1']);
 		const quoted = out[5].line!.replace('komit pr --base ', '');
 		assert.strictEqual(execFileSync('zsh', ['-fc', `print -rn -- ${quoted}`], { cwd: f.cwd, encoding: 'utf8' }), danger);
 		assert.ok(!existsSync(join(f.cwd, 'pwned')));

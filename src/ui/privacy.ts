@@ -8,7 +8,7 @@ const ACKNOWLEDGED_KEY = 'komit.acknowledgedDestinations';
 export async function acknowledgeDestination(
 	context: vscode.ExtensionContext,
 	provider: Provider,
-	what: 'staged diff' | 'uncommitted changes' | 'branch diff and commit messages',
+	what: 'staged diff' | 'uncommitted changes' | 'branch diff and commit messages' | 'commit messages',
 ): Promise<boolean> {
 	const mode = privacyNotice();
 	if (mode === 'never') {

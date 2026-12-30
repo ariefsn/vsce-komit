@@ -1,4 +1,5 @@
 import type { StashWhat } from '../../git/stash';
+import { ago } from '../ago';
 import { button, chevron, h, iconButton } from '../dom';
 import type { Tree } from '../../panel/tree';
 import { act, closedByDefault, isOpen, isOpened, store, toggle, type CommitState } from '../store';
@@ -153,16 +154,4 @@ function contents({ id, files: found }: Stash, key: string): HTMLElement[] {
 		...(tree ? branch(tree, 1) : files.map(f => file(f, 1))),
 		...(total > files.length ? [h('li', { class: 'row muted d1' }, `and ${total - files.length} more`)] : []),
 	];
-}
-
-const UNITS = [['day', 86_400], ['hour', 3600], ['minute', 60]] as const;
-
-function ago(time: number): string {
-	const seconds = Date.now() / 1000 - time;
-	const [unit, size] = UNITS.find(([, s]) => seconds >= s) ?? [];
-	if (!unit || !size) {
-		return 'just now';
-	}
-	const n = Math.floor(seconds / size);
-	return `${n} ${unit}${n === 1 ? '' : 's'} ago`;
 }

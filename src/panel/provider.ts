@@ -30,7 +30,14 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 		this.session = new Session(context, api, update);
 		this.disposables.push(
 			tasks.onDidChange(update),
-			onDidChangeWork(update),
+			onDidChangeWork(() => {
+				// Not everything Komit does is noticed by the editor, such as a new tag.
+				const repo = this.session.repo();
+				if (repo) {
+					this.session.invalidate(repo);
+				}
+				update();
+			}),
 			keys().onDidChange(update),
 			vscode.workspace.onDidChangeConfiguration(e => {
 				if (e.affectsConfiguration('komit')) {
@@ -59,7 +66,7 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 			const key = repo.rootUri.toString();
 			this.repoListeners.get(key)?.dispose();
 			this.repoListeners.set(key, repo.state.onDidChange(() => {
-				this.session.stashes.invalidate(repo);
+				this.session.invalidate(repo);
 				this.update();
 			}));
 		};
@@ -82,7 +89,7 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 		this.session.pr.invalidate();
 		const repo = this.session.repo();
 		if (repo) {
-			this.session.stashes.invalidate(repo);
+			this.session.invalidate(repo);
 		}
 		if (this.view) {
 			this.view.webview.html = panelHtml(this.view.webview, this.assets);

@@ -1,0 +1,27 @@
+.graph li.commit { display: flex; align-items: stretch; min-width: 0; }
+.graph li.commit:not(.beside-lines):hover, .graph li.open { background: var(--vscode-list-hoverBackground); }
+.graph .file { min-height: 40px; align-items: center; padding: 0 4px; }
+.graph .labels { gap: 5px; }
+.lines { flex: none; display: block; }
+/* Lines beside the details. Taken out of the flow, or WebKit gives them a height of their own. */
+.beside { position: relative; flex: none; }
+.beside .stretch { position: absolute; top: 0; left: 0; height: 100%; }
+.lane { fill: none; stroke: currentColor; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.dot { fill: currentColor; stroke: currentColor; stroke-width: 1.6; }
+/* A ring for a commit that no remote has yet. */
+.dot.hollow { fill: var(--vscode-sideBar-background); }
+.c0 { color: var(--vscode-charts-blue, #3794ff); } .c1 { color: var(--vscode-charts-green, #89d185); } .c2 { color: var(--vscode-charts-orange, #d18616); }
+.c3 { color: var(--vscode-charts-purple, #b180d7); } .c4 { color: var(--vscode-charts-red, #f14c4c); } .c5 { color: var(--vscode-charts-yellow, #cca700); }
+.label { flex: 0 1 auto; min-width: 24px; max-width: 110px; padding: 0 5px; border: 1px solid currentColor; border-radius: 9px; font-size: .85em; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l-head { background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); border-color: transparent; }
+.l-branch { color: var(--vscode-charts-blue, #3794ff); } .l-remote { color: var(--vscode-charts-purple, #b180d7); } .l-tag { color: var(--vscode-charts-green, #89d185); }
+.all-labels { display: flex; flex-wrap: wrap; gap: 4px; }
+.all-labels .label { max-width: 100%; }
+.commit-details { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 4px 4px 12px; }
+.commit-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.commit-files .file { width: 100%; min-height: 0; padding: 2px 0; align-items: baseline; }
+.scope { flex: none; width: auto; }
+.tag-text { padding: 3px 0; overflow: hidden; }
+.tag-note { margin: 8px 10px; }
+.tags .stash-form { display: flex; flex-direction: column; gap: 6px; }
+.warn { color: var(--vscode-editorWarning-foreground, var(--vscode-charts-yellow, #cca700)); }

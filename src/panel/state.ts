@@ -48,6 +48,7 @@ export async function buildState(session: Session) {
 		commit: repo && await describeCommit(repo, session),
 		sync: repo && describeSync(repo, session),
 		pr: repo && session.pr.describe(repo, session.tab === 'pr'),
+		...(session.tab === 'graph' && repo ? { graph: session.graph.describe(repo), tags: session.tags.describe(repo) } : {}),
 		providers,
 		tasks: { commit: describeTask('commit'), pr: describeTask('pr') },
 		defaults: { maxTokens: defaultMaxOutputTokens(), messageChars: defaultMessageChars() },

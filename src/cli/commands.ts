@@ -14,7 +14,7 @@ export interface Option {
 
 export interface Argument {
 	/** What it is, which is also how the shells know what to offer. */
-	kind: 'setting' | 'value' | 'provider' | 'preset' | 'branch' | 'stash' | 'path';
+	kind: 'setting' | 'value' | 'provider' | 'preset' | 'branch' | 'stash' | 'path' | 'tag';
 	optional?: boolean;
 	/** Takes every word that follows. */
 	many?: boolean;
@@ -49,6 +49,9 @@ export const OPTIONS = {
 	create: { value: 'text', short: 'c', about: 'Create this branch at the current commit' },
 	untracked: { short: 'u', about: 'Include new files' },
 	staged: { about: 'Only what is staged' },
+	limit: { value: 'number', short: 'n', about: 'How many commits to show' },
+	at: { value: 'text', about: 'Tag this commit instead of the last one' },
+	remote: { about: 'Look at the remote as well' },
 	name: { value: 'text', about: 'Name of the provider' },
 	url: { value: 'text', about: 'Base URL of its API' },
 	model: { value: 'text', about: 'Model it uses' },
@@ -165,6 +168,38 @@ export const COMMANDS: Record<string, Command> = {
 		options: ['base', 'title', 'body', 'draft', 'id', 'repo', 'json'],
 		more: 'Needs gh for GitHub or glab for GitLab, logged in. Shows the text first, and pushes the branch if needed. Prints the link.',
 		examples: ['komit pr create', 'komit pr create --draft --base develop'],
+	},
+	graph: {
+		about: 'Show the history with its branches',
+		options: ['all', 'limit', 'repo', 'json'],
+		means: { all: 'Every branch, not only this one' },
+		more: 'Changes nothing. An arrow marks commits that are on no remote yet. Shows 30 commits unless --limit says otherwise.',
+		examples: ['komit graph', 'komit graph --all -n 100', 'komit graph | less'],
+	},
+	tag: {
+		about: 'Create, show, push and delete tags',
+		options: ['message', 'at', 'repo'],
+		next: ['list', 'push', 'delete'],
+		args: [{ kind: 'tag', optional: true }],
+		means: { message: 'Message of the tag, which then also keeps who made it and when' },
+		more: 'With a name it creates that tag here, and nowhere else until you push it. Without one it lists your tags.',
+		examples: ['komit tag', 'komit tag v1.2.0 -m "Dark theme"', 'komit tag v1.1.1 --at 1f3a9c2'],
+	},
+	'tag list': { about: 'Show the tags', options: ['remote', 'repo', 'json'], examples: ['komit tag list --remote'] },
+	'tag push': {
+		about: 'Push a tag, after asking. Never replaces one',
+		options: ['all', 'repo'],
+		args: [{ kind: 'tag', optional: true }],
+		means: { all: 'Every tag the remote does not have' },
+		more: 'Tells you when the repository has workflows that a tag may start, such as a release.',
+		examples: ['komit tag push v1.2.0', 'komit tag push --all'],
+	},
+	'tag delete': {
+		about: 'Delete a tag here, or on the remote, after asking',
+		options: ['remote', 'repo'],
+		args: [{ kind: 'tag' }],
+		means: { remote: 'Delete it on the remote instead. The one here stays' },
+		examples: ['komit tag delete v1.2.0', 'komit tag delete v1.2.0 --remote'],
 	},
 	config: {
 		about: 'Show and change your settings',

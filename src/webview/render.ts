@@ -2,6 +2,7 @@ import { h } from './dom';
 import { captureFocus, restoreFocus } from './focus';
 import { openTab, store, TABS, type State, type Tab } from './store';
 import { commitView } from './views/commit';
+import { graphView } from './views/graph';
 import { prView } from './views/pr';
 import { providersView } from './views/providers';
 import { settingsView } from './views/settings';
@@ -11,6 +12,7 @@ const app = document.getElementById('app')!;
 const VIEWS: Record<Tab, (state: State) => (Node | false | undefined)[]> = {
 	commit: commitView,
 	pr: prView,
+	graph: graphView,
 	providers: providersView,
 	settings: settingsView,
 };
@@ -25,6 +27,7 @@ export function render(): void {
 	const scrolled = [...app.querySelectorAll('[data-scroll]')]
 		.map(el => [el.getAttribute('data-scroll'), el.scrollTop] as const);
 	const page = document.scrollingElement;
+	const aside = app.querySelector('.tabs')?.scrollLeft ?? 0;
 	const top = page?.scrollTop ?? 0;
 
 	app.replaceChildren(
@@ -45,7 +48,15 @@ export function render(): void {
 	if (page) {
 		page.scrollTop = top;
 	}
+	showTab(aside);
 	restoreFocus(focus);
+}
+
+/** The row of tabs scrolls sideways in a narrow panel. The open one has to stay in sight. */
+function showTab(aside: number): void {
+	const row = app.querySelector<HTMLElement>('.tabs')!;
+	const open = document.getElementById(`tab-${store.tab}`)!;
+	row.scrollLeft = Math.min(open.offsetLeft, Math.max(aside, open.offsetLeft + open.offsetWidth - row.clientWidth));
 }
 
 function moveTab(event: KeyboardEvent): void {

@@ -25,7 +25,7 @@ declare function acquireVsCodeApi(): Host;
 const host = acquireVsCodeApi();
 const saved = host.getState() ?? {};
 
-export const TABS = [['commit', 'Commit'], ['pr', 'PR'], ['providers', 'Providers'], ['settings', 'Settings']] as const;
+export const TABS = [['commit', 'Commit'], ['pr', 'PR'], ['graph', 'Graph'], ['providers', 'Providers'], ['settings', 'Settings']] as const;
 export type Tab = typeof TABS[number][0];
 
 export const store = {
@@ -53,6 +53,8 @@ export const store = {
 	newBranch: undefined as { name: string; seen: number } | undefined,
 	/** The form for naming a stash, while it is open. */
 	stashForm: undefined as { name: string; seen: number } | undefined,
+	/** The form for a new tag, while it is open. Without a commit it goes to the last one. */
+	tagForm: undefined as { name: string; message: string; commit?: { id: string; subject: string }; seen: number } | undefined,
 	/** Draws everything again. Set by render.ts, which depends on the views. */
 	redraw: () => { },
 };
