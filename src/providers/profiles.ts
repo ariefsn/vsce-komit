@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import type { KeyStore } from '../core/keys';
 import type { ProviderProfile } from './types';
 
 export function getProfiles(): ProviderProfile[] {
@@ -35,15 +36,12 @@ export async function updateProfile(profile: ProviderProfile): Promise<void> {
 }
 
 /** Removes a profile and its stored API key, and clears it if it was active. */
-export async function deleteProfile(id: string, secrets: vscode.SecretStorage): Promise<void> {
+export async function deleteProfile(id: string, keys: KeyStore): Promise<void> {
 	const config = vscode.workspace.getConfiguration('komit');
 	await config.update('providers', getProfiles().filter(p => p.id !== id), vscode.ConfigurationTarget.Global);
-	await secrets.delete(secretKey(id));
 	if (config.get<string>('activeProvider') === id) {
 		await config.update('activeProvider', undefined, vscode.ConfigurationTarget.Global);
 	}
-}
-
-export function secretKey(profileId: string): string {
-	return `komit.apiKey.${profileId}`;
+	// Last, because a locked keychain can refuse.
+	await keys.delete(id);
 }

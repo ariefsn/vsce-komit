@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { providerTimeoutMs } from '../core/config';
 import { KomitError } from '../core/errors';
+import { keys } from '../core/keys';
 import { commitTask, linkTokens, tasks } from '../core/tasks';
 import { writeMessage } from '../generate/commit';
 import { type GitRepository, requireGitAPI } from '../git/api';
@@ -32,12 +33,12 @@ export async function generate(
 		return;
 	}
 
-	const profile = getActiveProfile() ?? await runSetup(context.secrets);
+	const profile = getActiveProfile() ?? await runSetup(keys());
 	if (!profile) {
 		return;
 	}
 
-	const provider = await createProvider(profile, context.secrets, providerTimeoutMs(), repo.rootUri);
+	const provider = await createProvider(profile, keys(), providerTimeoutMs(), repo.rootUri);
 	if (!await acknowledgeDestination(context, provider, 'staged diff')) {
 		return;
 	}

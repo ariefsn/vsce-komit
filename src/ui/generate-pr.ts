@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { providerTimeoutMs } from '../core/config';
 import { KomitError } from '../core/errors';
+import { keys } from '../core/keys';
 import { linkTokens, prTask, tasks } from '../core/tasks';
 import { baseChoices } from '../generate/base-branch';
 import { writePrDescription } from '../generate/pr';
@@ -41,12 +42,12 @@ export async function generatePr(context: vscode.ExtensionContext, rootUri: vsco
 		return;
 	}
 
-	const profile = getActiveProfile() ?? await runSetup(context.secrets);
+	const profile = getActiveProfile() ?? await runSetup(keys());
 	if (!profile) {
 		return;
 	}
 
-	const provider = await createProvider(profile, context.secrets, providerTimeoutMs(), repo.rootUri);
+	const provider = await createProvider(profile, keys(), providerTimeoutMs(), repo.rootUri);
 	if (!await acknowledgeDestination(context, provider, 'branch diff and commit messages')) {
 		return;
 	}

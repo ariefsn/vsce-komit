@@ -1,5 +1,6 @@
-import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { replaceFile } from '../core/files';
 
 /** Where the command lives. Stays the same across extension and editor updates. */
 export function launcherPath(home: string): string {
@@ -24,19 +25,6 @@ export function launcherScript(runtime: string, script: string, platform: NodeJS
 export function installLauncher(home: string, bundledAgent: string): void {
 	mkdirSync(join(home, 'bin'), { recursive: true, mode: 0o700 });
 	const agent = join(home, 'agent.js');
-	replace(agent, readFileSync(bundledAgent, 'utf8'), 0o600);
-	replace(launcherPath(home), launcherScript(process.execPath, agent), 0o700);
-}
-
-/** Renamed into place, because another window may be running the old one right now. */
-function replace(path: string, content: string, mode: number): void {
-	try {
-		if (readFileSync(path, 'utf8') === content) {
-			return;
-		}
-	} catch { /* not there yet */ }
-	const temporary = `${path}.${process.pid}.tmp`;
-	writeFileSync(temporary, content, { mode });
-	chmodSync(temporary, mode);
-	renameSync(temporary, path);
+	replaceFile(agent, readFileSync(bundledAgent, 'utf8'), 0o600);
+	replaceFile(launcherPath(home), launcherScript(process.execPath, agent), 0o700);
 }

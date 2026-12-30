@@ -1,6 +1,6 @@
 import { type ProviderProfile, type ProviderType, REASONING_EFFORTS, type ReasoningEffort } from './types';
 
-/** Fields a user can edit as plain values. The API key is not one: it only lives in SecretStorage. */
+/** Fields a user can edit as plain values. The API key is not one: it only lives in the keychain. */
 export type ProfileField = 'label' | 'model' | 'baseUrl' | 'maxTokens' | 'reasoningEffort' | 'messageChars';
 
 const FIELDS: Record<ProviderType, ProfileField[]> = {

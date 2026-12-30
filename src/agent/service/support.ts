@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { providerTimeoutMs } from '../../core/config';
 import { KomitError } from '../../core/errors';
+import { keys } from '../../core/keys';
 import { realPath } from '../../core/paths';
 import { linkTokens, tasks } from '../../core/tasks';
 import type { GitAPI, GitRepository } from '../../git/api';
@@ -43,7 +44,7 @@ export async function openProvider(
 	if (!profile) {
 		throw new KomitError('Komit has no AI provider yet. Ask the user to add one in the Komit panel, under Providers.');
 	}
-	const provider = await createProvider(profile, context.secrets, providerTimeoutMs(), repo.rootUri);
+	const provider = await createProvider(profile, keys(), providerTimeoutMs(), repo.rootUri);
 	if (!await acknowledgeDestination(context, provider, what)) {
 		throw new KomitError(`The user did not agree to send the changes to ${provider.destination}.`);
 	}

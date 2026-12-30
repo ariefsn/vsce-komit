@@ -1,5 +1,6 @@
 import type * as vscode from 'vscode';
 import { KomitError } from '../core/errors';
+import { keys } from '../core/keys';
 import type { GitAPI, GitRepository } from '../git/api';
 import { resolveRepository } from '../git/repositories';
 import type { GlobalMessage, MessageOf, RepoMessage, SettingScope } from './messages';
@@ -27,7 +28,7 @@ export class Session {
 		readonly update: () => void,
 	) {
 		this.pr = new PrStore(context, api, update);
-		this.models = new ModelStore(context.secrets, update);
+		this.models = new ModelStore(keys(), update);
 		this.agents = new AgentStore(update);
 	}
 

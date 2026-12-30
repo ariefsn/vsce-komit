@@ -1,8 +1,9 @@
 import * as vscode from 'vscode';
+import type { KeyStore } from '../core/keys';
 import { uniqueId } from '../providers/add';
 import { validateUrl } from '../providers/fields';
 import { CLI_PRESETS, detectCliPresets, HOSTED_PRESETS } from '../providers/presets';
-import { saveProfile, secretKey } from '../providers/profiles';
+import { saveProfile } from '../providers/profiles';
 import type { ProviderProfile } from '../providers/types';
 import { pickModel } from './pickers';
 
@@ -16,7 +17,7 @@ interface PresetItem extends vscode.QuickPickItem {
  * custom OpenAI-compatible endpoint. Returns the configured profile, or undefined
  * if the user backed out.
  */
-export async function runSetup(secrets: vscode.SecretStorage): Promise<ProviderProfile | undefined> {
+export async function runSetup(keys: KeyStore): Promise<ProviderProfile | undefined> {
 	const detected = vscode.workspace.isTrusted ? await detectCliPresets() : [];
 	const detectedIds = new Set(detected.map(p => p.id));
 	const items: PresetItem[] = [];
@@ -59,18 +60,18 @@ export async function runSetup(secrets: vscode.SecretStorage): Promise<ProviderP
 		return undefined;
 	}
 
-	if (profile.type !== 'cli' && !await secrets.get(secretKey(profile.id))) {
+	if (profile.type !== 'cli' && !await keys.get(profile.id)) {
 		const key = await promptForApiKey(profile);
 		if (key === undefined) {
 			return undefined;
 		}
 		if (key) {
-			await secrets.store(secretKey(profile.id), key);
+			await keys.store(profile.id, key);
 		}
 	}
 
 	if (profile.type !== 'cli' && !profile.model) {
-		const model = await pickModel(profile, secrets);
+		const model = await pickModel(profile, keys);
 		if (!model) {
 			return undefined;
 		}

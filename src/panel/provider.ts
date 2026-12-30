@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { showError } from '../core/errors';
+import { keys } from '../core/keys';
 import { tasks } from '../core/tasks';
 import type { GitAPI, GitRepository } from '../git/api';
 import { dispatch } from './handlers';
@@ -24,7 +25,7 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 		this.session = new Session(context, api, update);
 		this.disposables.push(
 			tasks.onDidChange(update),
-			context.secrets.onDidChange(update),
+			keys().onDidChange(update),
 			vscode.workspace.onDidChangeConfiguration(e => {
 				if (e.affectsConfiguration('komit')) {
 					// komit.baseBranch may have changed the suggestion.

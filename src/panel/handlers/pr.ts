@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { providerTimeoutMs } from '../../core/config';
 import { KomitError } from '../../core/errors';
+import { keys } from '../../core/keys';
 import { prTask, tasks } from '../../core/tasks';
 import { createPr as createOnForge } from '../../forge/create';
 import { planPr } from '../../forge/plan';
@@ -55,7 +56,7 @@ async function generatePr(session: Session, repo: GitRepository): Promise<void> 
 	if (!profile) {
 		throw new KomitError('Add a provider in the Providers tab first.');
 	}
-	const provider = await createProvider(profile, session.context.secrets, providerTimeoutMs(), repo.rootUri);
+	const provider = await createProvider(profile, keys(), providerTimeoutMs(), repo.rootUri);
 	if (!await acknowledgeDestination(session.context, provider, 'branch diff and commit messages')) {
 		return;
 	}

@@ -1,4 +1,4 @@
-import type * as vscode from 'vscode';
+import type { KeyStore } from '../core/keys';
 import { listModels } from '../providers/catalogue';
 import { CLI_PRESETS, detectCliPresets, HOSTED_PRESETS } from '../providers/presets';
 import type { ProviderProfile } from '../providers/types';
@@ -15,7 +15,7 @@ export class ModelStore {
 	private readonly catalogues = new Map<string, Catalogue>();
 	private detected: Set<string> | undefined;
 
-	constructor(private readonly secrets: vscode.SecretStorage, private readonly update: () => void) { }
+	constructor(private readonly keys: KeyStore, private readonly update: () => void) { }
 
 	get(id: string): Catalogue | undefined {
 		return this.catalogues.get(id);
@@ -34,7 +34,7 @@ export class ModelStore {
 		this.catalogues.set(profile.id, entry);
 		this.update();
 		try {
-			entry.models = await listModels(profile, this.secrets);
+			entry.models = await listModels(profile, this.keys);
 		} catch (error) {
 			entry.problem = (error as Error).message;
 		}

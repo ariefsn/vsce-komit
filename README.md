@@ -17,7 +17,7 @@ feat(PAP-51): add commit message generation
 
 - **Your staged diff goes to whichever provider you configure.** Hosted APIs receive it. Local models and CLI agents do not. Before the first request, the extension tells you where it is sending things and waits for you to agree.
 - **Zero telemetry.** No analytics, no usage pings, no crash reporting.
-- **API keys live in the OS keychain** via VS Code's `SecretStorage`. You set one once and it survives restarts.
+- **API keys live in the OS keychain**: the macOS Keychain, a Linux keyring through `secret-tool`, or a file that Windows encrypts for your account (DPAPI). You set one once and every editor on the machine can use it. Other programs that run as you can ask the system for it too, which editor-only storage makes harder. Without a keychain, a key stays in the editor's own `SecretStorage`. Keys are never written to a settings file or a log, or passed as a program argument.
 - **Secret files are excluded by default.** `.env`, `*.pem`, `*.key`, `id_rsa` and friends never leave your machine. Exclusions only go so far, though. A password pasted into an ordinary source file still gets sent.
 - **AI agents never see your API keys.** They talk to the extension over a local socket that only your user account can open, never over the network. The `komit` command and that socket live in `~/.komit`.
 - **Komit pushes in one case only:** when you create a PR or MR from a branch the remote does not have yet. The confirmation says so first. It never force-pushes.
@@ -143,7 +143,7 @@ Those are the profiles that ship ready to use. The `openai` class takes any base
 
 Keep as many as you like and switch in one command. A cheap fast model for routine commits, something stronger when it matters.
 
-To fix a mistyped or rotated API key, rename a provider, point it at a different base URL, or remove it, open the **Providers** tab, or run **Komit: Manage Providers**. Renaming keeps the stored key. Deleting a provider also removes its key from the OS keychain.
+To fix a mistyped or rotated API key, rename a provider, point it at a different base URL, or remove it, open the **Providers** tab, or run **Komit: Manage Providers**. Renaming keeps the stored key. Deleting a provider also removes its key from the OS keychain, for every editor.
 
 ![The Providers tab with one provider open](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/panel-providers.png)
 
@@ -324,10 +324,21 @@ Set `komit.conventionalCommits` to `false`. Messages then follow the style of yo
 
 There is deliberately no setting that takes an API key. It would end up committed.
 
+### Shared between editors
+
+User settings are kept in `~/.komit/config.json` as well, so VS Code, VSCodium and other editors on the same machine use the same ones. Change a setting in any of them, or in the file, and the others follow, also when they were closed at the time. Workspace settings stay with their repository.
+
+- The first editor creates the file. An editor whose settings differ asks once: **Use Shared Settings** or **Use This Editor's**. The side that loses is saved to `~/.komit/config.backup.json`. Until you answer, that editor keeps its own settings and keys.
+- If a setting changed in both places, the shared one wins, and the **Komit** output panel says which. Providers are compared one by one, so adding one in each editor keeps both.
+- Remote windows (SSH, containers, WSL) are left out. They keep using the editor's own settings and key storage.
+
 ## FAQ
 
 **Do I have to set up my key again every time?**
-No. It sits in your OS keychain and survives restarts. You will re-enter it on a second machine, since Settings Sync does not sync secrets, and also if you run VS Code and VSCodium side by side, or after uninstalling.
+No. It sits in your OS keychain and survives restarts. Every editor on the same machine shares it. You will re-enter it on a second machine, since Settings Sync does not sync secrets.
+
+**I updated from 0.8.0. What happens to my keys?**
+They move to the keychain the first time Komit starts. Each one is copied, read back to make sure, and only then removed from the editor. If the keychain already has a different key for the same provider, that one is used and the editor's copy is left alone. Going back to 0.8.0 means entering the keys again.
 
 **Nothing is staged, so why is the button greyed out?**
 That is deliberate. Stage something first.

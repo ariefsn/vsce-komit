@@ -1,12 +1,13 @@
 import * as vscode from 'vscode';
 import { agentPermission } from '../agent/permission';
 import { defaultMaxOutputTokens, defaultMessageChars } from '../core/config';
+import { keys } from '../core/keys';
 import { commitTask, tasks } from '../core/tasks';
 import type { GitChange, GitRepository } from '../git/api';
 import { repoName } from '../git/repositories';
 import { unstagedChanges } from '../git/staging';
 import { fieldsFor, usesApiKey } from '../providers/fields';
-import { getActiveProfile, getProfiles, secretKey } from '../providers/profiles';
+import { getActiveProfile, getProfiles } from '../providers/profiles';
 import type { ProviderProfile } from '../providers/types';
 import { takesModel } from '../providers/cli-model';
 import { describeChanges } from './changes';
@@ -73,7 +74,7 @@ function describeCommit(repo: GitRepository, session: Session) {
 	};
 }
 
-async function describeProvider(p: ProviderProfile, active: boolean, { context, models }: Session) {
+async function describeProvider(p: ProviderProfile, active: boolean, { models }: Session) {
 	return {
 		id: p.id,
 		label: p.label,
@@ -90,7 +91,7 @@ async function describeProvider(p: ProviderProfile, active: boolean, { context, 
 			messageChars: String(p.messageChars ?? ''),
 		},
 		// Whether there is one, never the key itself.
-		key: usesApiKey(p.type) ? await context.secrets.get(secretKey(p.id)) ? 'set' : 'not set' : undefined,
+		key: usesApiKey(p.type) ? await keys().has(p.id) ? 'set' : 'not set' : undefined,
 		takesModel: takesModel(p),
 		catalogue: models.get(p.id),
 	};

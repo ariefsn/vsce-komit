@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 import { Bridge } from '../../agent/bridge';
 import { installLauncher, launcherPath } from '../../agent/launcher';
 import { AgentService } from '../../agent/service';
+import { type KeyStore, useKeys } from '../../core/keys';
 import { getGitAPI, type GitAPI, type GitRepository } from '../../git/api';
 
 /** The stand-ins for the model, gh and glab are shell scripts. */
@@ -82,7 +83,8 @@ printf 'feat: add things\\n\\n- One bullet\\n\\nCo-Authored-By: Bot <b@example.t
 		assert.ok(repo, 'the Git extension opened the repository');
 
 		const memento = { get: () => undefined, update: async () => undefined, keys: () => [] };
-		const context = { secrets: { get: async () => undefined }, globalState: memento, workspaceState: memento } as unknown as vscode.ExtensionContext;
+		useKeys({ get: async () => undefined } as unknown as KeyStore);
+		const context = { globalState: memento, workspaceState: memento } as unknown as vscode.ExtensionContext;
 		const service: AgentService = new AgentService(context, () => bridge.id);
 		bridge = new Bridge(home, (m, p, t) => service.handle(m, p, t));
 		await bridge.start();

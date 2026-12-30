@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
 import { defaultMaxOutputTokens, defaultMessageChars } from '../core/config';
+import type { KeyStore } from '../core/keys';
 import { validateField, withField } from '../providers/fields';
-import { getActiveProfile, getProfiles, secretKey, updateProfile } from '../providers/profiles';
+import { getActiveProfile, getProfiles, updateProfile } from '../providers/profiles';
 import { type ProviderProfile, REASONING_EFFORTS, type ReasoningEffort } from '../providers/types';
 import { activateProfile, changeApiKey, changeModel, deleteWithConfirm } from './provider-actions';
 import { runSetup } from './setup';
@@ -18,7 +19,7 @@ interface ActionItem extends vscode.QuickPickItem {
 }
 
 /** Manage Providers: pick a profile, then edit its fields or delete it. */
-export async function manageProviders(secrets: vscode.SecretStorage): Promise<void> {
+export async function manageProviders(keys: KeyStore): Promise<void> {
 	for (;;) {
 		const profiles = getProfiles();
 		const activeId = getActiveProfile()?.id;
@@ -40,16 +41,16 @@ export async function manageProviders(secrets: vscode.SecretStorage): Promise<vo
 			return;
 		}
 		if (picked.addNew) {
-			await runSetup(secrets);
+			await runSetup(keys);
 			continue;
 		}
 
-		await manageProfile(picked.profile!.id, secrets);
+		await manageProfile(picked.profile!.id, keys);
 	}
 }
 
 /** The field list for one profile. Loops until the user backs out or deletes it. */
-async function manageProfile(id: string, secrets: vscode.SecretStorage): Promise<void> {
+async function manageProfile(id: string, keys: KeyStore): Promise<void> {
 	for (;;) {
 		const profile = getProfiles().find(p => p.id === id);
 		if (!profile) {
@@ -62,7 +63,7 @@ async function manageProfile(id: string, secrets: vscode.SecretStorage): Promise
 			{ label: '$(edit) Rename…', description: profile.label, action: 'rename' },
 		];
 		if (!isCli) {
-			const hasKey = !!await secrets.get(secretKey(id));
+			const hasKey = await keys.has(id);
 			items.push(
 				{ label: '$(key) Change API key…', description: hasKey ? 'set' : 'not set', action: 'apiKey' },
 				{ label: '$(link) Change base URL…', description: profile.baseUrl ?? 'not set', action: 'baseUrl' },
@@ -107,17 +108,17 @@ async function manageProfile(id: string, secrets: vscode.SecretStorage): Promise
 		}
 
 		if (picked.action === 'delete') {
-			if (await deleteWithConfirm(profile, secrets)) {
+			if (await deleteWithConfirm(profile, keys)) {
 				return;
 			}
 			continue;
 		}
 
-		await apply(picked.action!, profile, secrets);
+		await apply(picked.action!, profile, keys);
 	}
 }
 
-async function apply(action: Action, profile: ProviderProfile, secrets: vscode.SecretStorage): Promise<void> {
+async function apply(action: Action, profile: ProviderProfile, keys: KeyStore): Promise<void> {
 	switch (action) {
 		case 'rename': {
 			const label = await vscode.window.showInputBox({
@@ -133,7 +134,7 @@ async function apply(action: Action, profile: ProviderProfile, secrets: vscode.S
 		}
 
 		case 'apiKey':
-			return changeApiKey(profile, secrets);
+			return changeApiKey(profile, keys);
 
 		case 'baseUrl': {
 			const baseUrl = await vscode.window.showInputBox({
@@ -149,7 +150,7 @@ async function apply(action: Action, profile: ProviderProfile, secrets: vscode.S
 		}
 
 		case 'model':
-			return changeModel(profile, secrets);
+			return changeModel(profile, keys);
 
 		case 'maxTokens': {
 			const value = await vscode.window.showInputBox({

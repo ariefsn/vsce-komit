@@ -1,9 +1,11 @@
 import * as vscode from 'vscode';
 import { startAgentSupport } from './agent';
 import { initErrorOutput, showError } from './core/errors';
+import { keys } from './core/keys';
 import { getGitAPI, type GitAPI } from './git/api';
 import { resolveRepository } from './git/repositories';
 import { Panel, PANEL_VIEW, PANEL_VIEW_SECONDARY } from './panel/provider';
+import { startSharing } from './shared-setup';
 import { configure } from './ui/configure';
 import { connectAgents } from './ui/connect-agents';
 import { generate } from './ui/generate-commit';
@@ -24,6 +26,7 @@ function currentRepoRoot(): vscode.Uri | undefined {
 
 export async function activate(context: vscode.ExtensionContext) {
 	initErrorOutput(context);
+	startSharing(context);
 	context.subscriptions.push(
 		vscode.commands.registerCommand('komit.generate', (arg?: { rootUri?: vscode.Uri }) =>
 			generate(context, arg?.rootUri).catch(showError)),
@@ -31,10 +34,10 @@ export async function activate(context: vscode.ExtensionContext) {
 			generate(context, arg?.rootUri, true).catch(showError)),
 		vscode.commands.registerCommand('komit.generatePr', (arg?: { rootUri?: vscode.Uri }) =>
 			generatePr(context, arg?.rootUri).catch(showError)),
-		vscode.commands.registerCommand('komit.selectProvider', () => selectProvider(context).catch(showError)),
-		vscode.commands.registerCommand('komit.selectModel', () => selectModel(context).catch(showError)),
+		vscode.commands.registerCommand('komit.selectProvider', () => selectProvider().catch(showError)),
+		vscode.commands.registerCommand('komit.selectModel', () => selectModel().catch(showError)),
 		vscode.commands.registerCommand('komit.manageProviders', () =>
-			manageProviders(context.secrets).catch(showError)),
+			manageProviders(keys()).catch(showError)),
 		vscode.commands.registerCommand('komit.openSettings', () =>
 			vscode.commands.executeCommand('workbench.action.openSettings', '@ext:ariefsn.komit')),
 		vscode.commands.registerCommand('komit.editPrompt', () =>

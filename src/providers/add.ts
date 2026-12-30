@@ -1,8 +1,8 @@
-import type * as vscode from 'vscode';
 import { KomitError } from '../core/errors';
+import type { KeyStore } from '../core/keys';
 import { usesApiKey, validateField } from './fields';
 import { CLI_PRESETS, HOSTED_PRESETS } from './presets';
-import { getProfiles, saveProfile, secretKey } from './profiles';
+import { getProfiles, saveProfile } from './profiles';
 import type { ProviderProfile } from './types';
 
 export interface NewProvider {
@@ -14,11 +14,11 @@ export interface NewProvider {
 }
 
 /** Saves a new profile and makes it the active one. */
-export async function addProvider(options: NewProvider, secrets: vscode.SecretStorage): Promise<ProviderProfile> {
+export async function addProvider(options: NewProvider, keys: KeyStore): Promise<ProviderProfile> {
 	const profile = options.preset ? fromPreset(options.preset) : custom(options);
 	const key = options.apiKey?.trim();
 	if (key && usesApiKey(profile.type)) {
-		await secrets.store(secretKey(profile.id), key);
+		await keys.store(profile.id, key);
 	}
 	await saveProfile(profile, true);
 	return profile;

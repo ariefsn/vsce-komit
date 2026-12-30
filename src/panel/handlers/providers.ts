@@ -1,22 +1,23 @@
 import * as vscode from 'vscode';
 import { KomitError } from '../../core/errors';
+import { keys } from '../../core/keys';
 import { addProvider } from '../../providers/add';
 import { type ProfileField, usesApiKey, withField } from '../../providers/fields';
-import { getProfiles, secretKey, updateProfile } from '../../providers/profiles';
+import { getProfiles, updateProfile } from '../../providers/profiles';
 import type { ProviderProfile } from '../../providers/types';
 import { deleteWithConfirm } from '../../ui/provider-actions';
 import type { GlobalHandlers } from '../session';
 
 export const providerHandlers: GlobalHandlers = {
-	async addProvider({ context }, { preset, label, baseUrl, apiKey }) {
-		await addProvider({ preset, label, baseUrl, apiKey }, context.secrets);
+	async addProvider(_session, { preset, label, baseUrl, apiKey }) {
+		await addProvider({ preset, label, baseUrl, apiKey }, keys());
 	},
 
 	findPresets: ({ models }) => vscode.workspace.isTrusted ? models.findPresets() : undefined,
 
 	loadModels: ({ models }, { id }) => models.load(requireProfile(id)),
 
-	async provider({ context, models }, message) {
+	async provider({ models }, message) {
 		const profile = requireProfile(message.id);
 		switch (message.action) {
 			case 'activate':
@@ -24,18 +25,18 @@ export const providerHandlers: GlobalHandlers = {
 					.update('activeProvider', profile.id, vscode.ConfigurationTarget.Global);
 				return;
 			case 'delete':
-				await deleteWithConfirm(profile, context.secrets);
+				await deleteWithConfirm(profile, keys());
 				return;
 			case 'saveKey': {
 				const key = String(message.value ?? '').trim();
 				if (key && usesApiKey(profile.type)) {
-					await context.secrets.store(secretKey(profile.id), key);
+					await keys().store(profile.id, key);
 					models.forget(profile.id);
 				}
 				return;
 			}
 			case 'removeKey':
-				await context.secrets.delete(secretKey(profile.id));
+				await keys().delete(profile.id);
 				models.forget(profile.id);
 				return;
 			case 'field':
