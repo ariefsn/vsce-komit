@@ -1,76 +1,69 @@
 import { parseArgs } from 'node:util';
+import { COMMANDS, type Option, type OptionName, OPTIONS } from './commands';
 
-export const HELP = `Commit messages and pull requests from any shell or AI agent, with the settings
-and API keys of the Komit extension.
-
-  komit                        Write a message for the staged changes, then commit it
-  komit message                Only write the message, and print it
-  komit commit                 The same as komit, with options
-  komit undo                   Take the last commit back; its changes stay staged
-  komit push                   Push the branch. Never forces
-  komit pr                     Write a pull request title and description
-  komit pr create              Write one and open the PR or MR
-  komit mcp                    Run as an MCP server over stdio
-
-Options
-  --repo <path>      Repository to work in (default: the current folder)
-  --hint <text>      message, commit: what the change is for
-  -m, --message <t>  commit: use this text instead of a generated one
-  -a, --all          commit: stage changed and deleted files first
-  --amend            commit: change the last commit instead
-  --no-hooks         commit: skip every hook (also --no-verify)
-  --push             commit: push afterwards
-  --base <branch>    pr: branch to compare against
-  --title <text>     pr create: use this title
-  --body <text>      pr create: use this description
-  --draft            pr create: open it as a draft
-  --json             Print the result as JSON
-  --id <draft>       commit, pr create: use a draft an editor window has made
-
-Nothing is committed or created before you agree. Scripts and AI agents ask in the
+const FOOTER = `Nothing is committed or created before you agree. Scripts and AI agents ask in the
 editor that has the repository open; without one, they can only write text, unless
 komit.agent.commit or komit.agent.createPr is "allow".
 
-KOMIT_API_KEY is used instead of the key in the system keychain when it is set.
+Environment
+  KOMIT_API_KEY      Used instead of the API key in the system keychain
+  KOMIT_DEBUG        Set to 1 to print details of errors and what was trimmed
+
+"komit <command> --help" tells more about a command. Everything is explained at
+https://github.com/ariefsn/vsce-komit/blob/main/CLI.md
 `;
 
-const text = { type: 'string' } as const;
-const flag = { type: 'boolean' } as const;
-
-const OPTIONS = {
-	repo: text, id: text, hint: text, base: text, title: text, body: text,
-	message: { ...text, short: 'm' }, all: { ...flag, short: 'a' },
-	amend: flag, 'no-hooks': flag, 'no-verify': flag, push: flag, draft: flag, json: flag,
-	help: { ...flag, short: 'h' }, version: { ...flag, short: 'v' },
-} as const;
-
-const COMMON = ['repo', 'json'];
-const PR_CREATE = ['base', 'title', 'body', 'draft', 'id'];
-/** What each command understands, so that a misplaced option is not silently dropped. */
-const USES: Record<string, string[]> = {
-	'': ['hint'],
-	message: ['hint'],
-	commit: ['hint', 'message', 'all', 'amend', 'no-hooks', 'no-verify', 'push', 'id'],
-	undo: [],
-	push: [],
-	pr: ['base'],
-	'pr create': PR_CREATE,
-	mcp: [],
-};
-
-export function readOptions(argv: string[]) {
-	const { values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: OPTIONS });
-	const command = positionals.join(' ');
-	if (!values.help && !values.version) {
-		if (!Object.hasOwn(USES, command)) {
-			throw new Error(`Unknown command "${command}". Run "komit --help".`);
-		}
-		const extra = Object.keys(values).find(name => !COMMON.includes(name) && !USES[command].includes(name));
-		if (extra) {
-			throw new Error(`"komit${command && ` ${command}`}" has no option --${extra}. Run "komit --help".`);
-		}
-	}
-	return { command, values };
+/** Breaks lines at a width every terminal has. */
+function wrap(text: string): string {
+	return text.replace(/(.{1,80})(?: +|$)/g, '$1\n').trimEnd();
 }
 
-export type Values = ReturnType<typeof readOptions>['values'];
+function optionLines(names: string[]): string {
+	const rows = names.map(name => {
+		const { short, value, about } = OPTIONS[name as OptionName] as Option;
+		return [`  ${short ? `-${short}, ` : '    '}--${name}${value ? ` <${value}>` : ''}`, about];
+	});
+	const width = Math.max(...rows.map(([left]) => left.length)) + 3;
+	return rows.map(([left, about]) => left.padEnd(width) + about).join('\n');
+}
+
+export function help(command: string): string {
+	if (!command) {
+		const commands = Object.entries(COMMANDS).filter(([name]) => !name.startsWith('completion '))
+			.map(([name, { about }]) => `  ${`komit ${name}`.padEnd(20)}${about}`);
+		return [
+			wrap('Commit messages and pull requests from any shell or AI agent, with the settings and API keys of the Komit extension.'),
+			commands.join('\n'),
+			`Options\n${optionLines(Object.keys(OPTIONS))}`,
+			FOOTER,
+		].join('\n\n');
+	}
+	const { about, options, next, more, examples } = COMMANDS[command];
+	return [
+		`Usage: komit ${command}${next ? ` [${next.join(' | ')}]` : ''} [options]`,
+		wrap(`${about}.${more ? ` ${more}` : ''}`),
+		`Options\n${optionLines([...options, 'help'])}`,
+		...(examples ? [`Examples\n${examples.map(example => `  ${example}`).join('\n')}`] : []),
+	].join('\n\n') + '\n';
+}
+
+type Values = { [K in OptionName]?: (typeof OPTIONS)[K] extends { value: string } ? string : boolean };
+
+export function readOptions(argv: string[]): { command: string; values: Values } {
+	const options = Object.fromEntries(Object.entries<Option>(OPTIONS).map(([name, { short, value }]) =>
+		[name, { type: value ? 'string' as const : 'boolean' as const, ...(short ? { short } : {}) }]));
+	const { values, positionals } = parseArgs({ args: argv, allowPositionals: true, options });
+	const command = positionals.join(' ');
+	if (!Object.hasOwn(COMMANDS, command)) {
+		throw new Error(`Unknown command "${command}". Run "komit --help".`);
+	}
+	if (!values.help && !values.version) {
+		const extra = Object.keys(values).find(name => !COMMANDS[command].options.includes(name));
+		if (extra) {
+			throw new Error(`"komit${command && ` ${command}`}" has no option --${extra}. Run "komit${command && ` ${command}`} --help".`);
+		}
+	}
+	return { command, values: values as Values };
+}
+
+export type { Values };

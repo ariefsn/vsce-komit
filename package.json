@@ -112,6 +112,12 @@
         "category": "Komit"
       },
       {
+        "command": "komit.refreshPanel",
+        "title": "Refresh Panel",
+        "category": "Komit",
+        "icon": "$(refresh)"
+      },
+      {
         "command": "komit.generate",
         "title": "Generate Commit Message",
         "category": "Komit",
@@ -290,6 +296,13 @@
       }
     ],
     "menus": {
+      "view/title": [
+        {
+          "command": "komit.refreshPanel",
+          "group": "navigation@1",
+          "when": "view == komit.panel || view == komit.panelSecondary"
+        }
+      ],
       "scm/title": [
         {
           "command": "komit.generate",

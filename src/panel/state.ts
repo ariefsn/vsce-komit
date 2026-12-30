@@ -103,7 +103,26 @@ function describeSync(repo: GitRepository, session: Session) {
 	};
 }
 
-async function describeProvider(p: ProviderProfile, active: boolean, { models }: Session) {
+/** A keychain that is slow, or waiting to be unlocked, must not keep the whole panel from showing. */
+async function keyState(id: string, session: Session): Promise<'set' | 'not set'> {
+	let late = false;
+	const asked = keys().has(id).then(has => {
+		if (late) {
+			session.update();
+		}
+		return has ? 'set' as const : 'not set' as const;
+	});
+	let timer: NodeJS.Timeout | undefined;
+	const waited = new Promise<'not set'>(resolve => {
+		timer = setTimeout(() => {
+			late = true;
+			resolve('not set');
+		}, 1000);
+	});
+	return Promise.race([asked, waited]).finally(() => clearTimeout(timer));
+}
+
+async function describeProvider(p: ProviderProfile, active: boolean, session: Session) {
 	return {
 		id: p.id,
 		label: p.label,
@@ -120,8 +139,8 @@ async function describeProvider(p: ProviderProfile, active: boolean, { models }:
 			messageChars: String(p.messageChars ?? ''),
 		},
 		// Whether there is one, never the key itself.
-		key: usesApiKey(p.type) ? await keys().has(p.id) ? 'set' : 'not set' : undefined,
+		key: usesApiKey(p.type) ? await keyState(p.id, session) : undefined,
 		takesModel: takesModel(p),
-		catalogue: models.get(p.id),
+		catalogue: session.models.get(p.id),
 	};
 }

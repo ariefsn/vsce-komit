@@ -96,6 +96,7 @@ export async function activate(context: vscode.ExtensionContext) {
 	const panel = new Panel(context, api);
 	context.subscriptions.push(
 		panel,
+		vscode.commands.registerCommand('komit.refreshPanel', () => panel.refresh().catch(showError)),
 		vscode.window.registerWebviewViewProvider(PANEL_VIEW, panel),
 		vscode.window.registerWebviewViewProvider(PANEL_VIEW_SECONDARY, panel),
 	);

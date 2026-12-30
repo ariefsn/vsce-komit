@@ -13,10 +13,11 @@ import { pushCommand, undoCommand } from './commands/branch';
 import { commitCommand, messageCommand, stageTracked } from './commands/commit';
 import { createPrCommand, prCommand } from './commands/pr';
 import { type Desk, Stopped } from './commands/shared';
+import { bashCompletion, COMPLETION_SETUP, zshCompletion } from './completion';
 import { nobody, terminal, throughAgent } from './dialogs';
 import { gitApi, useGit } from './git';
 import { CliKeys } from './keys';
-import { HELP, readOptions, type Values } from './options';
+import { help, readOptions, type Values } from './options';
 import { note, result } from './print';
 import { editorHas, repositoryRoot, requests } from './requests';
 import { inSession } from './session';
@@ -38,7 +39,10 @@ async function main(argv: string[]): Promise<void> {
 	}
 	const person = isPerson();
 	if (values.help || (!command && !person)) {
-		return result(`Komit ${KOMIT_VERSION}\n${HELP}`);
+		return result(command ? help(command) : `Komit ${KOMIT_VERSION}\n\n${help('')}`);
+	}
+	if (command.startsWith('completion')) {
+		return result({ 'completion bash': bashCompletion(), 'completion zsh': zshCompletion() }[command] ?? COMPLETION_SETUP);
 	}
 
 	const path = resolve(values.repo ?? '.');

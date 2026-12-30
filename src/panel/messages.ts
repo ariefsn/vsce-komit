@@ -13,6 +13,8 @@ import type { FileView } from './file-view';
 export type GlobalMessage =
 	| { type: 'tab'; value: string }
 	| { type: 'refresh' }
+	/** Starts the page over, for when something went wrong in it. */
+	| { type: 'reloadPanel' }
 	| { type: 'selectRepo'; root: string }
 	| { type: 'command'; value: string }
 	| { type: 'fileView'; value: FileView }

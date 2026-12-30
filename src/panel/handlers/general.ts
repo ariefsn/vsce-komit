@@ -4,7 +4,7 @@ import { setFileView } from '../file-view';
 import type { GlobalHandlers } from '../session';
 
 /** The only commands the webview may run. */
-const COMMANDS = new Set(['komit.openSettings', 'workbench.trust.manage', 'git.showOutput', 'komit.showOutput']);
+const COMMANDS = new Set(['komit.openSettings', 'workbench.trust.manage', 'git.showOutput', 'komit.showOutput', 'workbench.action.reloadWindow']);
 
 const ACTIONS: AgentAction[] = ['commit', 'createPr'];
 const PERMISSIONS: AgentPermission[] = ['ask', 'allow', 'never'];
@@ -18,6 +18,8 @@ export const generalHandlers: GlobalHandlers = {
 		session.pr.invalidate();
 		await session.repo()?.status();
 	},
+
+	reloadPanel: () => vscode.commands.executeCommand('komit.refreshPanel'),
 
 	selectRepo(session, { root }) {
 		session.root = session.requireRepo(root).rootUri.toString();

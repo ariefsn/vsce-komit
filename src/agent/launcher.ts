@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { shellFiles } from '../cli/completion';
 import { replaceFile } from '../core/files';
 
 /** Where the command lives. Stays the same across extension and editor updates. */
@@ -27,4 +28,9 @@ export function installLauncher(home: string, bundledAgent: string): void {
 	const agent = join(home, 'agent.js');
 	replaceFile(agent, readFileSync(bundledAgent, 'utf8'), 0o600);
 	replaceFile(launcherPath(home), launcherScript(process.execPath, agent), 0o700);
+	for (const [name, text] of Object.entries(shellFiles())) {
+		const path = join(home, 'shell', name);
+		mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+		replaceFile(path, text, 0o600);
+	}
 }

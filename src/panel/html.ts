@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 
+declare const KOMIT_BUILD: string | undefined;
+
 /** The page around the panel. It may load its own script and stylesheet, and nothing else. */
 export function panelHtml(webview: vscode.Webview, assets: vscode.Uri): string {
 	const nonce = randomBytes(16).toString('hex');
@@ -14,8 +16,8 @@ export function panelHtml(webview: vscode.Webview, assets: vscode.Uri): string {
 <link rel="stylesheet" href="${uri('webview.css')}">
 <title>Komit</title>
 </head>
-<body>
-<div id="app"></div>
+<body data-build="${typeof KOMIT_BUILD === 'string' ? KOMIT_BUILD : ''}">
+<div id="app"><p class="loading">Loading Komit…</p></div>
 <script nonce="${nonce}" src="${uri('webview.js')}"></script>
 </body>
 </html>`;

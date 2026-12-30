@@ -97,7 +97,7 @@ Run **Komit: Connect AI Agents** and tick the ones you use. Untick one to discon
 | Agent modes built into the editor, such as Copilot | Nothing to do, in versions that support MCP servers from extensions |
 | Anything else (OpenCode, Cline, Windsurf, …) | **Another agent…** copies the MCP configuration, or instructions for agents that can only run commands |
 
-Start a new agent session afterwards. With the repository open in the editor, the agent talks to Komit there. Without an editor it works too, see [who can commit what](#who-can-commit-what).
+Start a new agent session afterwards. With the repository open in the editor, the agent talks to Komit there. Without an editor it works too, see [who can commit what](https://github.com/ariefsn/vsce-komit/blob/main/CLI.md#who-can-commit-what).
 
 ### You confirm every commit
 
@@ -124,7 +124,7 @@ These are user settings, so a repository cannot change them.
 
 ## Use Komit in the terminal
 
-The same Komit, with no editor open: your settings, API keys and prompts are shared with it. The command is at `~/.komit/bin/komit` (`komit.cmd` on Windows) and needs no Node.js of its own. Add that folder to your `PATH` to type just `komit`.
+The same Komit, with no editor open: your settings, API keys and prompts are shared with it.
 
 | Command | What it does |
 | --- | --- |
@@ -135,32 +135,22 @@ The same Komit, with no editor open: your settings, API keys and prompts are sha
 | `komit push` | Pushes the branch, and asks before publishing a new one. Never forces |
 | `komit pr` | Prints a PR title and description |
 | `komit pr create` | Shows them, then creates the PR or MR |
+| `komit completion` | Says how to set up completion with Tab |
 
-Run `komit --help` for every option. **Edit** opens the editor Git is set to use. Set `KOMIT_API_KEY` to use another key than the one in the system keychain, on a server for example.
+The command is at `~/.komit/bin/komit` (`komit.cmd` on Windows) and needs no Node.js of its own. To type just `komit`, with completion, in **Oh My Zsh**:
 
-### Who can commit what
+```sh
+ln -s ~/.komit/shell/zsh "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/komit"
+```
 
-| Komit is run | Writing text | Committing, or creating a PR |
-| --- | --- | --- |
-| By you, in a terminal | Yes | Asks you there |
-| By an agent or script, with the repository open in an editor | Yes | Asks you in the editor |
-| By an agent over MCP, without an editor | Yes | Asks you through the agent, if it supports that. Refused otherwise |
-| By an agent or script in a shell, without an editor | Yes | Refused |
-
-`komit.agent.commit` and `komit.agent.createPr` change this for agents and scripts: `allow` skips the question and `never` always refuses. Amending, undoing, pushing and skipping hooks are only for you.
-
-### Repositories you do not know
-
-A terminal has no Workspace Trust, so Komit is careful with every repository there:
-
-- From `.vscode/settings.json` it follows only the settings for message style, `komit.baseBranch` and `komit.excludeGlobs.additional`. Providers, prompts, agent permissions and everything else come from your own settings.
-- `.komit.md` and other instruction files are shown to you before they are used for the first time, and again when they change.
-- AI CLIs such as `claude` are not started inside the repository, so they do not pick up its configuration.
+Then add `komit` to the `plugins=(...)` in `~/.zshrc` and open a new terminal. For plain zsh and bash, see [the command line guide](https://github.com/ariefsn/vsce-komit/blob/main/CLI.md#install). It also covers every option, exit codes, JSON output, scripts, and what agents and unknown repositories may do.
 
 ## Commands
 
 - Komit: Open Panel
   > Everything below, in one place.
+- Komit: Refresh Panel
+  > Load the panel again and read everything anew. Also the button at the top right of the panel.
 - Komit: Connect AI Agents
   > Let Claude Code, Codex, Cursor and others use Komit.
 - Komit: Generate Commit Message
@@ -413,7 +403,7 @@ They move to the keychain the first time Komit starts. Each one is copied, read 
 That is deliberate. Stage something first.
 
 **Does it work in an untrusted workspace?**
-Yes, with limits. Hosted and local API providers keep working from your user-level settings. Workspace settings and repo-local instruction files get ignored, and CLI providers are refused, because either would let a repository decide what runs on your machine. AI agents cannot reach Komit in that window either, and get the same limits as [in the terminal](#repositories-you-do-not-know). Trust the folder to enable all of it.
+Yes, with limits. Hosted and local API providers keep working from your user-level settings. Workspace settings and repo-local instruction files get ignored, and CLI providers are refused, because either would let a repository decide what runs on your machine. AI agents cannot reach Komit in that window either, and get the same limits as [in the terminal](https://github.com/ariefsn/vsce-komit/blob/main/CLI.md#repositories-you-do-not-know). Trust the folder to enable all of it.
 
 **My agent says no editor window has the repository open.**
 Open the repository in the editor, with Komit installed and the folder trusted. After installing or updating Komit, reload windows that were already open.

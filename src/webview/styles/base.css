@@ -15,6 +15,11 @@ main > h2:not(:first-child) { margin-top: 12px; }
 .empty { padding: 16px 0; color: var(--vscode-descriptionForeground); }
 .note { padding: 7px 9px; border-radius: 4px; background: var(--vscode-textBlockQuote-background, var(--vscode-editorWidget-background)); }
 
+.loading { padding: 16px 12px; color: var(--vscode-descriptionForeground); animation: appear .2s .6s both; }
+@keyframes appear { from { opacity: 0; } }
+.trouble { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px 12px; overflow-wrap: anywhere; }
+.trouble-title { font-weight: 600; }
+
 .busy { min-height: 30px; }
 .spinner { width: 13px; height: 13px; border: 2px solid var(--vscode-progressBar-background); border-right-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

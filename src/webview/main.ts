@@ -1,7 +1,8 @@
 import './styles/index.css';
 import { startMenus } from './components/menu';
 import { render } from './render';
-import { flush, send, store, type State } from './store';
+import { flush, store, type State } from './store';
+import { showTrouble, start } from './startup';
 import { startTooltips } from './tooltip';
 import { noticeAdded } from './views/add-provider';
 
@@ -10,8 +11,13 @@ startTooltips();
 startMenus();
 
 window.addEventListener('message', event => {
-	if (event.data?.type === 'state') {
-		receive(event.data.state as State);
+	if (event.data?.type === 'state' && current) {
+		try {
+			receive(event.data.state as State);
+		} catch (error) {
+			showTrouble('Komit could not draw its panel', error instanceof Error ? error.message : String(error));
+			throw error;
+		}
 	}
 });
 window.addEventListener('blur', flush);
@@ -43,4 +49,4 @@ function receive(next: State): void {
 	render();
 }
 
-send({ type: 'tab', value: store.tab, seq: 0 });
+const current = start();

@@ -32,6 +32,8 @@ const esbuildProblemMatcherPlugin = {
 };
 
 async function main() {
+	/** The same in the extension and its panel, which notices when the two do not belong together. */
+	const define = { KOMIT_BUILD: JSON.stringify(`${version}-${Date.now()}`) };
 	const common = {
 		bundle: true,
 		minify: production,
@@ -48,6 +50,7 @@ async function main() {
 		esbuild.context({
 			...common,
 			entryPoints: { extension: 'src/extension.ts' },
+			define,
 			format: 'cjs',
 			platform: 'node',
 			target: 'node18',
@@ -67,6 +70,7 @@ async function main() {
 		esbuild.context({
 			...common,
 			entryPoints: { webview: 'src/webview/main.ts' },
+			define,
 			format: 'iife',
 			platform: 'browser',
 			// RSCode and other editors draw the panel with WebKit instead of Chromium.

@@ -15,13 +15,17 @@ export const PANEL_VIEW_SECONDARY = 'komit.panelSecondary';
 
 /** The Komit tab. One instance serves both possible locations; only one of them is ever shown. */
 export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
+	private readonly assets: vscode.Uri;
 	private view: vscode.WebviewView | undefined;
 	private readonly session: Session;
 	private readonly disposables: vscode.Disposable[] = [];
 	private readonly repoListeners = new Map<string, vscode.Disposable>();
+	/** The page itself is waiting for an answer. */
+	private asked = false;
 	private timer: NodeJS.Timeout | undefined;
 
-	constructor(private readonly context: vscode.ExtensionContext, api: GitAPI | undefined) {
+	constructor(context: vscode.ExtensionContext, api: GitAPI | undefined) {
+		this.assets = vscode.Uri.joinPath(context.extensionUri, 'dist');
 		const update = () => this.update();
 		this.session = new Session(context, api, update);
 		this.disposables.push(
@@ -73,17 +77,32 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 		);
 	}
 
+	/** Loads the page again and reads everything anew, without restarting the editor. */
+	async refresh(): Promise<void> {
+		this.session.pr.invalidate();
+		const repo = this.session.repo();
+		if (repo) {
+			this.session.stashes.invalidate(repo);
+		}
+		if (this.view) {
+			this.view.webview.html = panelHtml(this.view.webview, this.assets);
+		}
+		await repo?.status();
+		this.update();
+	}
+
 	resolveWebviewView(view: vscode.WebviewView): void {
 		this.view = view;
-		const assets = vscode.Uri.joinPath(this.context.extensionUri, 'dist');
-		view.webview.options = { enableScripts: true, localResourceRoots: [assets] };
-		view.webview.html = panelHtml(view.webview, assets);
+		view.webview.options = { enableScripts: true, localResourceRoots: [this.assets] };
 		view.webview.onDidReceiveMessage((message: Envelope) => {
 			dispatch(this.session, message)
 				// Not awaited: showError only settles once its notification is dismissed.
 				.catch(error => { void showError(error); })
-				.finally(() => this.update());
+				// Whoever asks is there to see the answer, whatever the editor says about it.
+				.finally(() => this.update(true));
 		});
+		// After the listener, so that the first message cannot be missed.
+		view.webview.html = panelHtml(view.webview, this.assets);
 		view.onDidChangeVisibility(() => this.update());
 		view.onDidDispose(() => {
 			if (this.view === view) {
@@ -93,8 +112,9 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 	}
 
 	/** Bursts of git events end in one redraw. */
-	private update(): void {
+	private update(asked = false): void {
 		clearTimeout(this.timer);
+		this.asked ||= asked;
 		this.timer = setTimeout(() => {
 			this.post().catch(showError);
 		}, 60);
@@ -102,7 +122,9 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 
 	private async post(): Promise<void> {
 		const view = this.view;
-		if (view?.visible) {
+		const asked = this.asked;
+		this.asked = false;
+		if (view && (view.visible || asked)) {
 			await view.webview.postMessage({ type: 'state', state: await buildState(this.session) });
 		}
 	}
