@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as assert from 'assert';
@@ -54,6 +54,38 @@ suite('agent access', function () {
 		const { code, err } = await komit(['message'], { KOMIT_NESTED: '1' });
 		assert.strictEqual(code, 1);
 		assert.match(err, /cannot call Komit back/);
+	});
+
+	test('the command line writes the same prompt with and without an editor', async () => {
+		change('same.txt', 'x\n');
+		const prompt = () => readFileSync(join(f.dir, 'prompt'), 'utf8');
+		const own = { bodyStyle: 'prose', commitTypes: ['feat', 'hotfix'], language: 'French', signature: ['Refs: {{branch}}'] };
+		try {
+			for (const [key, value] of Object.entries(own)) {
+				await f.setting(key, value);
+			}
+			const through = await komit(['message', '--hint', 'why']);
+			assert.match(through.err, /Draft: /);
+			const fromEditor = prompt();
+
+			const home = join(f.dir, 'elsewhere');
+			mkdirSync(home);
+			writeFileSync(join(home, 'config.json'), JSON.stringify({
+				'komit.providers': [{ id: 'fake', label: 'Fake', type: 'cli', command: join(f.dir, 'model') }],
+				'komit.activeProvider': 'fake', 'komit.privacyNotice': 'never',
+				...Object.fromEntries(Object.entries(own).map(([key, value]) => [`komit.${key}`, value])),
+			}));
+			const alone = await komit(['message', '--hint', 'why'], { KOMIT_HOME: home });
+			assert.strictEqual(alone.code, 0, alone.err);
+			assert.ok(!alone.err.includes('Draft: '));
+			assert.match(fromEditor, /hotfix[\s\S]*French/);
+			assert.strictEqual(prompt(), fromEditor);
+			assert.strictEqual(alone.out, through.out);
+		} finally {
+			for (const key of Object.keys(own)) {
+				await f.setting(key, undefined);
+			}
+		}
 	});
 
 	test('serves its tools over MCP', async function () {

@@ -1,6 +1,10 @@
 const esbuild = require("esbuild");
 
-const { version } = require('./package.json');
+const { version, contributes } = require('./package.json');
+
+/** What the command line needs to know about the settings, since it has no editor to ask. */
+const settings = Object.fromEntries(Object.entries(contributes.configuration.properties)
+	.map(([key, { type, default: value, enum: values }]) => [key, { type, default: value, enum: values }]));
 
 const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
@@ -43,16 +47,22 @@ async function main() {
 	const contexts = await Promise.all([
 		esbuild.context({
 			...common,
-			// agent.js is the `komit` command. It runs outside the editor, on its own.
-			entryPoints: {
-				extension: 'src/extension.ts',
-				agent: 'src/cli/index.ts',
-			},
+			entryPoints: { extension: 'src/extension.ts' },
 			format: 'cjs',
 			platform: 'node',
 			target: 'node18',
-			define: { KOMIT_VERSION: JSON.stringify(version) },
 			external: ['vscode'],
+		}),
+		esbuild.context({
+			...common,
+			// The `komit` command. It runs outside the editor, with a stand-in for the editor's API.
+			entryPoints: { agent: 'src/cli/index.ts' },
+			format: 'cjs',
+			platform: 'node',
+			target: 'node18',
+			mainFields: ['module', 'main'],
+			define: { KOMIT_VERSION: JSON.stringify(version), KOMIT_SETTINGS: JSON.stringify(settings) },
+			alias: { vscode: './src/cli/vscode/index.ts' },
 		}),
 		esbuild.context({
 			...common,

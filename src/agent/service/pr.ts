@@ -83,7 +83,7 @@ export async function createPr(
 	return { url, title: plan.title, base: plan.base, branch: plan.head };
 }
 
-async function chooseBase(context: vscode.ExtensionContext, api: GitAPI, repo: GitRepository, wanted: string | undefined): Promise<string> {
+export async function chooseBase(context: vscode.ExtensionContext, api: GitAPI, repo: GitRepository, wanted: string | undefined): Promise<string> {
 	const { suggested, branches } = await baseChoices(context, api, repo);
 	if (!wanted?.trim()) {
 		if (!suggested) {

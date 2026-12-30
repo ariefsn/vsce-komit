@@ -33,7 +33,7 @@ export const TOOLS: KomitTool[] = [
 		tool: {
 			name: 'komit_commit',
 			title: 'Commit staged changes',
-			description: 'Commit the staged changes with a message from komit_generate_commit. Use this instead of git commit. The user is asked to confirm in their editor, so the call can take a while; if they decline, do not commit another way. Fails if the staged changes differ from those the message was written for.',
+			description: 'Commit the staged changes with a message from komit_generate_commit. Use this instead of git commit. The user is asked to confirm, so the call can take a while; if they decline, do not commit another way. Fails if the staged changes differ from those the message was written for.',
 			inputSchema: {
 				type: 'object',
 				properties: {
@@ -66,7 +66,7 @@ export const TOOLS: KomitTool[] = [
 		tool: {
 			name: 'komit_create_pr',
 			title: 'Create PR or MR',
-			description: 'Open a GitHub pull request or GitLab merge request from a komit_generate_pr draft, using the user\'s gh or glab. Pushes the branch first if needed. The user is asked to confirm in their editor; if they decline, do not push or create it another way. If this fails because gh or glab is missing, give the user the title and body to paste.',
+			description: 'Open a GitHub pull request or GitLab merge request from a komit_generate_pr draft, using the user\'s gh or glab. Pushes the branch first if needed. The user is asked to confirm; if they decline, do not push or create it another way. If this fails because gh or glab is missing, give the user the title and body to paste.',
 			inputSchema: {
 				type: 'object',
 				properties: {

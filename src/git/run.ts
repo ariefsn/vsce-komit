@@ -34,7 +34,8 @@ export type GitFailure = Pick<ExecResult, 'stdout' | 'stderr'>;
 export async function changeWithGit(gitPath: string, cwd: string, args: string[], input?: string): Promise<string> {
 	const result = await exec(gitPath, args, {
 		cwd, input, timeoutMs: TIMEOUT_MS,
-		env: { LC_ALL: 'en_US.UTF-8', LANGUAGE: 'en', GIT_TERMINAL_PROMPT: '0', GIT_EDITOR: 'true' },
+		// The command line sets the prompt to 1 when somebody is there to answer it.
+		env: { LC_ALL: 'en_US.UTF-8', LANGUAGE: 'en', GIT_TERMINAL_PROMPT: process.env.GIT_TERMINAL_PROMPT ?? '0', GIT_EDITOR: 'true' },
 	});
 	if (result.code !== 0) {
 		throw Object.assign(new Error(result.stderr.trim() || result.stdout.trim() || `git ended with ${result.code}`), result);

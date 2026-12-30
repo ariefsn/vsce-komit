@@ -1,105 +1,199 @@
-import { dirname } from 'node:path';
-import { parseArgs } from 'node:util';
-import { call } from '../agent/client';
+import { homedir } from 'node:os';
+import { dirname, resolve } from 'node:path';
+import type * as vscode from 'vscode';
 import { serveMcp } from '../agent/mcp/server';
-import type { Method, Params, Result } from '../agent/protocol';
+import { type AgentAction, agentPermission } from '../agent/permission';
+import type { Result } from '../agent/protocol';
+import { KomitError } from '../core/errors';
+import { findBinary } from '../core/exec';
+import { systemKeychain } from '../core/keychain';
+import { useKeys } from '../core/keys';
+import { isPerson, requirePerson } from './caller';
+import { pushCommand, undoCommand } from './commands/branch';
+import { commitCommand, messageCommand, stageTracked } from './commands/commit';
+import { createPrCommand, prCommand } from './commands/pr';
+import { type Desk, Stopped } from './commands/shared';
+import { nobody, terminal, throughAgent } from './dialogs';
+import { gitApi, useGit } from './git';
+import { CliKeys } from './keys';
+import { HELP, readOptions, type Values } from './options';
+import { note, result } from './print';
+import { editorHas, repositoryRoot, requests } from './requests';
+import { inSession } from './session';
+import { FileState } from './state';
+import { CancellationError, CancellationTokenSource } from './vscode/events';
+import { Uri } from './vscode/uri';
 
 declare const KOMIT_VERSION: string;
 
 /** This file is installed as <home>/agent.js, so the home needs no configuration. */
 const home = process.env.KOMIT_HOME || dirname(__filename);
-
-const HELP = `Komit ${KOMIT_VERSION}: commit messages and pull requests, from any shell or AI agent.
-The repository has to be open in an editor that has the Komit extension.
-
-  komit message                Write a message for the staged changes
-  komit commit                 Write one and commit, after you confirm in the editor
-  komit commit --id <draft>    Commit an earlier draft
-  komit pr                     Write a pull request title and description
-  komit pr create              Write one and open the PR or MR, after you confirm
-  komit pr create --id <draft> Open an earlier draft
-  komit mcp                    Run as an MCP server over stdio
-
-Options
-  --repo <path>      Repository to work in (default: the current folder)
-  --hint <text>      message, commit: what the change is for
-  -m, --message <t>  commit: use this text instead of the generated one (with --id)
-  --base <branch>    pr: branch to compare against
-  --title <text>     pr create: replace the generated title
-  --body <text>      pr create: replace the generated description
-  --draft            pr create: open it as a draft
-  --json             Print the result as JSON
-`;
+const keys = new CliKeys(systemKeychain(home), process.env.KOMIT_API_KEY?.trim());
+const cancelled = new CancellationTokenSource();
 
 async function main(argv: string[]): Promise<void> {
-	const { values, positionals } = parseArgs({
-		args: argv,
-		allowPositionals: true,
-		options: {
-			repo: { type: 'string' },
-			id: { type: 'string' },
-			hint: { type: 'string' },
-			message: { type: 'string', short: 'm' },
-			base: { type: 'string' },
-			title: { type: 'string' },
-			body: { type: 'string' },
-			draft: { type: 'boolean' },
-			json: { type: 'boolean' },
-			help: { type: 'boolean', short: 'h' },
-			version: { type: 'boolean', short: 'v' },
-		},
-	});
-
+	const { command, values } = readOptions(argv);
 	if (values.version) {
-		console.log(KOMIT_VERSION);
-		return;
+		return result(KOMIT_VERSION);
 	}
-	const command = positionals.join(' ');
-	if (values.help || !command) {
-		console.log(HELP);
-		return;
-	}
-	if (command === 'mcp') {
-		return serveMcp(home, KOMIT_VERSION);
+	const person = isPerson();
+	if (values.help || (!command && !person)) {
+		return result(`Komit ${KOMIT_VERSION}\n${HELP}`);
 	}
 
-	const path = values.repo;
-	const ask = (method: Method, params: Params) => call(home, method, params);
-	const print = (result: Result, text: string | undefined) => {
-		console.log(values.json ? JSON.stringify(result, null, 2) : text);
-		if (!values.json && result.draftId) {
-			console.error(`\nDraft: ${result.draftId}`);
+	const path = resolve(values.repo ?? '.');
+	const context = await prepare(person);
+	if (command === 'mcp') {
+		return serveMcp(KOMIT_VERSION, server => {
+			const handle = requests(home, context, throughAgent(server));
+			return (method, params, signal) =>
+				handle(method, { ...params, path: params.draftId ? undefined : resolve(path, params.path ?? '.') }, signal).catch(explained);
+		});
+	}
+	// A draft lives in the editor window that made it, so that one has to finish it.
+	if (!person || values.id) {
+		return unattended(command, values, path, context);
+	}
+
+	stopOnInterrupt();
+	const root = await repositoryRoot(path);
+	await inSession({ home, root, dialogs: terminal }, async () => {
+		const api = gitApi();
+		const repo = (await api.openRepository!(Uri.file(root) as unknown as vscode.Uri))!;
+		const desk: Desk = {
+			context, api, repo, json: values.json === true,
+			token: cancelled.token as unknown as vscode.CancellationToken,
+		};
+		switch (command) {
+			case 'message': return messageCommand(desk, values.hint);
+			case 'undo': return undoCommand(desk);
+			case 'push': return pushCommand(desk);
+			case 'pr': return prCommand(desk, values);
+			case 'pr create': return createPrCommand(desk, values);
+			default: return commitCommand(desk, { ...values, noHooks: values['no-hooks'] || values['no-verify'] });
+		}
+	});
+}
+
+/** The first Ctrl+C stops the work in hand cleanly, a second one everything at once. */
+function stopOnInterrupt(): void {
+	process.on('SIGINT', () => {
+		if (cancelled.token.isCancellationRequested) {
+			process.exit(130);
+		}
+		cancelled.cancel();
+	});
+}
+
+async function prepare(person: boolean): Promise<vscode.ExtensionContext> {
+	const git = await findBinary('git');
+	if (!git) {
+		throw new Error('Git was not found on PATH.');
+	}
+	useGit(git);
+	useKeys(keys);
+	// None of these are for the programs Komit starts: hooks, editors, agents.
+	delete process.env.KOMIT_API_KEY;
+	delete process.env.ELECTRON_RUN_AS_NODE;
+	if (person) {
+		process.env.GIT_TERMINAL_PROMPT ??= '1';
+	}
+	// An AI CLI started inside the repository would follow the settings and hooks it finds there.
+	process.chdir(homedir());
+
+	const state = new FileState(home);
+	return { globalState: state, workspaceState: state } as unknown as vscode.ExtensionContext;
+}
+
+/** For scripts and agents: through the editor when it has the repository open, or with what the settings allow. */
+async function unattended(command: string, values: Values, path: string, context: vscode.ExtensionContext): Promise<void> {
+	const handle = requests(home, context, nobody);
+	const print = (answer: Result, text: string | undefined) => {
+		// Drafts written here end with this process, so their id is of no use.
+		const { draftId, ...rest } = answer;
+		const lasting = draftId && !draftId.startsWith('here.') ? draftId : undefined;
+		result(values.json ? JSON.stringify(lasting ? answer : rest, null, 2) : text ?? '');
+		if (!values.json && lasting) {
+			note(`\nDraft: ${lasting}`);
 		}
 	};
 
 	switch (command) {
 		case 'message': {
-			const result = await ask('generateCommit', { path, hint: values.hint });
-			return print(result, result.message);
+			const answer = await handle('generateCommit', { path, hint: values.hint });
+			return print(answer, answer.message);
 		}
 		case 'commit': {
-			if (values.message !== undefined && !values.id) {
-				throw new Error('--message replaces the text of a draft, so it needs --id. Run "komit message" first.');
+			for (const name of ['amend', 'no-hooks', 'no-verify', 'push'] as const) {
+				if (values[name]) {
+					requirePerson(`--${name}`);
+					throw new Error(`--${name} does not work with --id.`);
+				}
 			}
-			const draftId = values.id ?? (await ask('generateCommit', { path, hint: values.hint })).draftId;
-			const result = await ask('commit', { draftId, message: values.message });
-			return print(result, `Committed ${result.commit?.slice(0, 7)} on ${result.branch}\n\n${result.message}`);
+			if (values.message !== undefined && !values.id) {
+				throw new Error('Without a terminal, --message replaces the text of a draft, so it needs --id. Run "komit message" first.');
+			}
+			if (!values.id) {
+				await requireSomeoneToAsk(path, 'commit');
+			}
+			if (values.all) {
+				if (values.id) {
+					throw new Error('--all would change what the draft was written for. Leave it out, or leave out --id.');
+				}
+				const repo = (await gitApi().openRepository!(Uri.file(await repositoryRoot(path)) as unknown as vscode.Uri))!;
+				await stageTracked({ api: gitApi(), repo });
+			}
+			const draftId = values.id ?? (await handle('generateCommit', { path, hint: values.hint })).draftId;
+			const answer = await handle('commit', { draftId, message: values.message });
+			return print(answer, `Committed ${answer.commit?.slice(0, 7)} on ${answer.branch}\n\n${answer.message}`);
 		}
 		case 'pr': {
-			const result = await ask('generatePr', { path, base: values.base });
-			return print(result, `${result.title}\n\n${result.body}`);
+			const answer = await handle('generatePr', { path, base: values.base });
+			return print(answer, `${answer.title}\n\n${answer.body}`);
 		}
 		case 'pr create': {
-			const draftId = values.id ?? (await ask('generatePr', { path, base: values.base })).draftId;
-			const result = await ask('createPr', { draftId, title: values.title, body: values.body, draft: values.draft });
-			return print(result, [result.note, result.url].filter(Boolean).join('\n'));
+			if (!values.id) {
+				await requireSomeoneToAsk(path, 'createPr');
+			}
+			const draftId = values.id ?? (await handle('generatePr', { path, base: values.base })).draftId;
+			const answer = await handle('createPr', { draftId, title: values.title, body: values.body, draft: values.draft });
+			return print(answer, [answer.note, answer.url].filter(Boolean).join('\n'));
 		}
 		default:
-			throw new Error(`Unknown command "${command}". Run "komit --help".`);
+			return requirePerson(`"komit ${command}"`);
 	}
 }
 
+/** Finds out before anything is sent to a provider for a commit that could not be made anyway. */
+async function requireSomeoneToAsk(path: string, action: AgentAction): Promise<void> {
+	if (editorHas(home, path)) {
+		return;
+	}
+	const permission = await inSession({ home, dialogs: nobody }, async () => agentPermission(action));
+	if (permission !== 'allow') {
+		const what = action === 'commit' ? 'commit' : 'pull request';
+		throw new Error(permission === 'never'
+			? `A ${what} by an agent or script is turned off (komit.agent.${action} is "never").`
+			: `A ${what} needs the user's yes, and there is no terminal or editor to ask in. Ask the user to run "komit${action === 'commit' ? '' : ' pr create'}" in a terminal, or to open the repository in an editor with Komit. Nothing was done.`);
+	}
+}
+
+function explained(error: unknown): never {
+	throw new Error(describe(error));
+}
+
+function describe(error: unknown): string {
+	const message = error instanceof Error ? error.message : String(error);
+	const details = error instanceof KomitError && error.details && process.env.KOMIT_DEBUG ? `\n${error.details}` : '';
+	return keys.explain(message) + details;
+}
+
 main(process.argv.slice(2)).catch(error => {
-	console.error(`komit: ${error instanceof Error ? error.message : String(error)}`);
+	if (error instanceof CancellationError || cancelled.token.isCancellationRequested) {
+		note('Cancelled.');
+		process.exitCode = 130;
+		return;
+	}
+	note(error instanceof Stopped ? error.message : `komit: ${describe(error)}`);
 	process.exitCode = 1;
 });

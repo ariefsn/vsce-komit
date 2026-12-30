@@ -13,6 +13,9 @@ import {
 	runDir,
 } from './protocol';
 
+/** Nobody answers at the address an editor left. */
+export class Unreachable extends Error { }
+
 export function readEndpoints(home: string): Endpoint[] {
 	const dir = runDir(home);
 	let names: string[];
@@ -95,7 +98,7 @@ export function send(endpoint: Endpoint, method: Method, params: Params, signal?
 				resolve(response.result);
 			}
 		});
-		socket.on('error', err => reject(new Error(`Could not reach Komit in the editor: ${err.message}`)));
+		socket.on('error', err => reject(new Unreachable(`Could not reach Komit in the editor: ${err.message}`)));
 		socket.on('close', () => {
 			signal?.removeEventListener('abort', abort);
 			// A no-op when a response has already settled it.

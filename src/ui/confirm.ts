@@ -40,21 +40,26 @@ export function confirmCommit(options: { repo: string; branch: string; files: nu
 	);
 }
 
-export function confirmPr(plan: PrPlan, fromAgent: boolean): Promise<boolean> {
+/** What to ask before a PR is made, so the user knows what leaves the machine. */
+export function prQuestion(plan: PrPlan, fromAgent: boolean): { question: string; facts: string[]; accept: string } {
 	const { noun, location } = plan.forge;
 	const push = plan.unpushed === undefined
 		? `The branch will be pushed to ${plan.forge.remote} first`
 		: plan.unpushed === 0
 			? `The branch will be created on ${plan.forge.remote} first`
 			: `${plan.unpushed} commit${plan.unpushed === 1 ? '' : 's'} will be pushed to ${plan.forge.remote} first`;
-	return confirmText(
-		`${fromAgent ? 'An AI agent wants to create' : 'Create'} ${plan.draft ? 'a draft' : noun === 'MR' ? 'an' : 'a'} ${noun} on ${location.host}${fromAgent ? '.' : '?'}`,
-		[
+	return {
+		question: `${fromAgent ? 'An AI agent wants to create' : 'Create'} ${plan.draft ? 'a draft' : noun === 'MR' ? 'an' : 'a'} ${noun} on ${location.host}${fromAgent ? '.' : '?'}`,
+		facts: [
 			`Repository: ${location.path}`,
 			`${plan.head} → ${plan.base}`,
 			...(plan.needsPush ? [push] : []),
 		],
-		joinPr(plan),
-		plan.needsPush ? `Push & Create ${noun}` : `Create ${noun}`,
-	);
+		accept: plan.needsPush ? `Push & Create ${noun}` : `Create ${noun}`,
+	};
+}
+
+export function confirmPr(plan: PrPlan, fromAgent: boolean): Promise<boolean> {
+	const { question, facts, accept } = prQuestion(plan, fromAgent);
+	return confirmText(question, facts, joinPr(plan), accept);
 }

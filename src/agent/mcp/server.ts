@@ -1,18 +1,22 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-import { call } from '../client';
-import type { Params } from '../protocol';
+import type { Method, Params, Result } from '../protocol';
 import { TOOLS } from './tools';
 
 /** Often enough to stop a client giving up while the user reads the confirmation. */
 const PROGRESS_MS = 10_000;
 
-export async function serveMcp(home: string, version: string): Promise<void> {
+type Call = (method: Method, params: Params, signal: AbortSignal) => Promise<Result>;
+
+/** `connect` gets the server, to be able to ask the user something through the agent. */
+export async function serveMcp(version: string, connect: (server: Server) => Call): Promise<void> {
 	const server = new Server({ name: 'komit', title: 'Komit', version }, {
 		capabilities: { tools: {} },
 		instructions: 'Komit writes commit messages and pull requests in the user\'s own style. When the user asks for a commit: stage the files, call komit_generate_commit, show the message, then call komit_commit. For a pull request: komit_generate_pr, show it, then komit_create_pr. Only commit or create a pull request when the user asked for it. Do not add your own credit or trailer lines; the user configures those in Komit.',
 	});
+
+	const call = connect(server);
 
 	// An agent Komit itself started to write a message gets no tools, or it could
 	// call Komit in a circle.
@@ -37,7 +41,7 @@ export async function serveMcp(home: string, version: string): Promise<void> {
 
 		try {
 			const { repoPath, ...rest } = readArguments(request.params.arguments);
-			const result = await call(home, found.method, { ...rest, path: repoPath }, extra.signal);
+			const result = await call(found.method, { ...rest, path: repoPath }, extra.signal);
 			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
 		} catch (error) {
 			return failure(error instanceof Error ? error.message : String(error));

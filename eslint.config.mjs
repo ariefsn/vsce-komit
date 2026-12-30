@@ -39,6 +39,17 @@ export default [{
         }],
     },
 }, {
+    // Dialogs work in a terminal too, but the panel does not.
+    files: ["src/cli/**/*.ts"],
+    rules: {
+        "no-restricted-imports": ["error", {
+            patterns: [{
+                regex: "^(\\.\\./)+(panel|webview)(/|$)",
+                message: "The command line has no panel.",
+            }],
+        }],
+    },
+}, {
     // Runs in the browser. It may share types with the extension, but no code.
     files: ["src/webview/**/*.ts"],
     rules: {
