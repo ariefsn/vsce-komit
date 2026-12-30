@@ -165,6 +165,41 @@
         "category": "Komit"
       },
       {
+        "command": "komit.stash",
+        "title": "Stash",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.applyStash",
+        "title": "Apply Latest Stash",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.popStash",
+        "title": "Pop Latest Stash",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.discardAll",
+        "title": "Discard All Changes",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.continueOperation",
+        "title": "Continue Merge or Rebase",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.abortOperation",
+        "title": "Abort Merge or Rebase",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.showOutput",
+        "title": "Show Output",
+        "category": "Komit"
+      },
+      {
         "command": "komit.generatePr",
         "title": "Generate PR Description",
         "category": "Komit"

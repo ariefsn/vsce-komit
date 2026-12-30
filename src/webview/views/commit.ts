@@ -1,7 +1,9 @@
 import { busyLine, repoBar, unavailable } from '../components/common';
+import { conflictsCard } from '../components/conflicts';
 import { fileGroup } from '../components/file-group';
 import { splitButton } from '../components/menu';
 import { providerLine } from '../components/provider-line';
+import { stashesCard } from '../components/stashes';
 import { syncBar } from '../components/sync-bar';
 import { button, h } from '../dom';
 import { act, later, send, store, type CommitState, type State } from '../store';
@@ -16,9 +18,10 @@ export function commitView(state: State) {
 	const busy = c.generating || Boolean(state.sync?.busy);
 	return [
 		repoBar(state, syncBar(state)),
-		c.conflicts > 0 && h('p', { class: 'note' }, `${c.conflicts} file${c.conflicts === 1 ? ' has' : 's have'} conflicts. Resolve them in Source Control first.`),
+		conflictsCard(c, busy),
 		fileGroup('staged', c.staged),
 		fileGroup('changes', c.changes),
+		stashesCard(c, busy),
 		h('label', { for: 'message' }, 'Message'),
 		messageBox(state, c, busy),
 		c.generating
@@ -28,31 +31,35 @@ export function commitView(state: State) {
 				button('Regenerate', { type: 'regenerate' }, {
 					class: 'secondary grow', disabled: busy || empty, title: 'Ask for a different take on the same changes',
 				})),
-		commitButton(c, busy, empty, Boolean(state.sync?.hasRemote)),
+		commitButton(c, busy, empty || c.conflicts.length > 0, Boolean(state.sync?.hasRemote)),
 		providerLine(state, 'commit', busy),
 	];
 }
 
+const NOTHING = 'There is nothing to commit, or a conflict to resolve first';
+
 function commitButton(c: CommitState, busy: boolean, empty: boolean, canPush: boolean): HTMLElement {
+	// Amend and undo would tear apart what git is in the middle of.
+	const waits = c.operation && `Not while a ${c.operation} is in progress`;
 	return splitButton('commit',
 		button(c.committing ? 'Committing…' : 'Commit', { type: 'commit' }, { class: 'primary grow', disabled: busy || empty }),
 		'More ways to commit',
 		[
 			{
-				label: 'Commit & Push', title: empty ? 'There are no changes to commit' : 'Commits, then sends the branch to its remote',
+				label: 'Commit & Push', title: empty ? NOTHING : 'Commits, then sends the branch to its remote',
 				disabled: empty || !canPush, onpick: () => act({ type: 'commit', how: 'push' }),
 			},
 			{
-				label: 'Commit (Amend)', title: 'Adds what is staged to the last commit. An empty message keeps the one it has.',
+				label: 'Commit (Amend)', title: waits ?? 'Adds what is staged to the last commit. An empty message keeps the one it has.', disabled: Boolean(waits),
 				onpick: () => act({ type: 'commit', how: 'amend' }),
 			},
 			{
-				label: 'Commit (No Hooks)', title: empty ? 'There are no changes to commit' : 'Skips every Git hook, for when one is broken',
+				label: 'Commit (No Hooks)', title: empty ? NOTHING : 'Skips every Git hook, for when one is broken',
 				disabled: empty, onpick: () => act({ type: 'commit', how: 'noHooks' }),
 			},
 			undefined,
 			{
-				label: 'Undo Last Commit', title: 'Stages its changes again and puts its message back',
+				label: 'Undo Last Commit', title: waits ?? 'Stages its changes again and puts its message back', disabled: Boolean(waits),
 				onpick: () => act({ type: 'undoCommit' }),
 			},
 		], busy);

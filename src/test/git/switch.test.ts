@@ -11,10 +11,8 @@ import { openTestRepository, type TestRepository, until } from './fixture';
 suite('branches', function () {
 	this.timeout(60_000);
 	let t: TestRepository;
-	const information = vscode.window.showInformationMessage;
 	setup(async () => { t = await openTestRepository(); });
 	teardown(() => {
-		Object.assign(vscode.window, { showInformationMessage: information });
 		t.restoreDialogs();
 		t.remove();
 	});

@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { KomitError } from '../core/errors';
+import { KomitError, SHOW_GIT_OUTPUT } from '../core/errors';
 import { exec, type ExecResult } from '../core/exec';
 
 export function runGit(gitPath: string, cwd: string, args: string[]): Promise<string> {
@@ -46,4 +46,14 @@ export async function changeWithGit(gitPath: string, cwd: string, args: string[]
 export function gitOutput(error: unknown): string {
 	const { stdout = '', stderr = '' } = (error ?? {}) as Partial<GitFailure>;
 	return `${stderr}\n${stdout}`;
+}
+
+/** The Git extension reports "Failed to execute git" and keeps the reason in stderr. */
+export function gitError(prefix: string, error: unknown): KomitError {
+	const { stderr, stdout, message } = (error ?? {}) as { stderr?: string; stdout?: string; message?: string };
+	const text = stderr?.trim() || stdout?.trim() || message?.trim() || String(error);
+	const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+	// Only what the editor ran is in its Git output. The rest is in the details.
+	const inOutput = (error as { gitCommand?: string } | undefined)?.gitCommand !== undefined;
+	return new KomitError(`${prefix}: ${lines[0] ?? 'unknown error'}`, inOutput ? [SHOW_GIT_OUTPUT] : [], lines.length > 1 ? text : undefined);
 }

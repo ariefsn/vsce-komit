@@ -8,6 +8,7 @@ import { AgentStore } from './agent-store';
 import { BranchStore } from './branch-store';
 import { ModelStore } from './model-store';
 import { PrStore } from './pr-store';
+import { StashStore } from './stash-store';
 
 /** What the panel is showing and doing. Shared by the state builder and the handlers. */
 export class Session {
@@ -21,6 +22,7 @@ export class Session {
 	readonly models: ModelStore;
 	readonly agents: AgentStore;
 	readonly branches: BranchStore;
+	readonly stashes: StashStore;
 
 	constructor(
 		readonly context: vscode.ExtensionContext,
@@ -32,6 +34,7 @@ export class Session {
 		this.models = new ModelStore(keys(), update);
 		this.agents = new AgentStore(update);
 		this.branches = new BranchStore(context, api, update);
+		this.stashes = new StashStore(context, api, update);
 	}
 
 	repo(): GitRepository | undefined {

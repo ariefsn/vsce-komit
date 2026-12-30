@@ -51,6 +51,8 @@ export const store = {
 	menu: undefined as string | undefined,
 	/** The form for a new branch, while it is open. `seen` is the last proposed name it took over. */
 	newBranch: undefined as { name: string; seen: number } | undefined,
+	/** The form for naming a stash, while it is open. */
+	stashForm: undefined as { name: string; seen: number } | undefined,
 	/** Draws everything again. Set by render.ts, which depends on the views. */
 	redraw: () => { },
 };

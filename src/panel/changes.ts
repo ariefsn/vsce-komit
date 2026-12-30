@@ -2,7 +2,7 @@ import { basename, dirname, join, relative, sep } from 'node:path';
 import * as vscode from 'vscode';
 import { contains } from '../core/paths';
 import { type GitAPI, type GitChange, type GitRepository, GitStatus } from '../git/api';
-import { gitError } from '../git/commit';
+import { gitError } from '../git/run';
 import { unstagedChanges } from '../git/staging';
 import type { Selection } from './messages';
 

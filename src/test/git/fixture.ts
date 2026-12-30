@@ -6,7 +6,7 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 import { getGitAPI, type GitAPI, type GitRepository } from '../../git/api';
 
-type Dialog = 'showWarningMessage' | 'showErrorMessage';
+type Dialog = 'showWarningMessage' | 'showErrorMessage' | 'showInformationMessage';
 
 /** A repository on disk with one commit, opened by the real Git extension. */
 export async function openTestRepository() {
@@ -32,7 +32,7 @@ export async function openTestRepository() {
 	const repo: GitRepository = (await api.openRepository!(vscode.Uri.file(cwd)))!;
 	assert.ok(repo, 'the Git extension opened the repository');
 
-	const originals = { showWarningMessage: vscode.window.showWarningMessage, showErrorMessage: vscode.window.showErrorMessage };
+	const originals = { showWarningMessage: vscode.window.showWarningMessage, showErrorMessage: vscode.window.showErrorMessage, showInformationMessage: vscode.window.showInformationMessage };
 	return {
 		api, repo, cwd, git, write, stage,
 		subject: () => git('log', '-1', '--format=%s'),

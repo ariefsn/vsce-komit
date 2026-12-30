@@ -34,6 +34,11 @@ export const SELECT_MODEL: ErrorAction = {
 	command: 'komit.selectModel',
 };
 
+export const SHOW_GIT_OUTPUT: ErrorAction = {
+	title: 'Show Git Output',
+	command: 'git.showOutput',
+};
+
 const SHOW_DETAILS = 'Show Details';
 
 let channel: vscode.LogOutputChannel | undefined;

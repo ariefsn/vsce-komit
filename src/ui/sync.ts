@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
 import { KomitError, output, showError } from '../core/errors';
 import type { GitAPI, GitRepository } from '../git/api';
-import { gitError, HookFailure } from '../git/commit';
+import { HookFailure } from '../git/commit';
+import { gitError } from '../git/run';
 import { headCommit } from '../git/staging';
 import { Diverged, pull, push, type PushTarget, reconcile, upstreamOf } from '../git/sync';
 import { exclusively } from './busy';

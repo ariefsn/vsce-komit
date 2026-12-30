@@ -29,7 +29,7 @@ export function syncBar(state: State): HTMLElement | false {
 			problem: sync.branches.problem,
 			what: 'branches',
 			custom: name => `Create "${name}"`,
-			disabled: busy,
+			disabled: busy || Boolean(state.commit?.operation),
 			onopen: () => act({ type: 'loadBranches' }),
 			onpick: (name, known) => act({ type: known ? 'switchBranch' : 'createBranch', name }),
 		}),

@@ -1,6 +1,7 @@
 import type { GitRepository } from '../../git/api';
 import type { Envelope } from '../messages';
 import type { GlobalHandlers, RepoHandlers, Session } from '../session';
+import { changeHandlers } from './changes';
 import { commitHandlers } from './commit';
 import { generalHandlers } from './general';
 import { prHandlers } from './pr';
@@ -9,7 +10,7 @@ import { settingsHandlers } from './settings';
 import { syncHandlers } from './sync';
 
 const globalHandlers: GlobalHandlers = { ...generalHandlers, ...providerHandlers, ...settingsHandlers };
-const repoHandlers: RepoHandlers = { ...commitHandlers, ...prHandlers, ...syncHandlers };
+const repoHandlers: RepoHandlers = { ...commitHandlers, ...prHandlers, ...syncHandlers, ...changeHandlers };
 
 type AnyGlobal = (session: Session, message: Envelope) => unknown;
 type AnyRepo = (session: Session, repo: GitRepository, message: Envelope) => unknown;

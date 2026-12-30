@@ -1,8 +1,8 @@
 import { KomitError } from '../core/errors';
 import type { GitAPI, GitRepository } from './api';
-import { gitError, HookFailure } from './commit';
+import { HookFailure } from './commit';
 import { stoppedByPushHook, usesLfs, withoutHooks } from './hooks';
-import { changeWithGit, gitOutput } from './run';
+import { changeWithGit, gitError, gitOutput } from './run';
 
 export interface PushTarget {
 	remote: string;
@@ -89,7 +89,7 @@ function pullError(error: unknown): KomitError {
 	const said = gitOutput(error);
 	const code = (error as { gitErrorCode?: string }).gitErrorCode;
 	if (code === 'Conflict' || /^CONFLICT |could not apply|Automatic merge failed/m.test(said)) {
-		return new KomitError('The pull stopped on conflicts. Resolve them in Source Control, then finish or abort there.', [], said.trim());
+		return new KomitError('The pull stopped on conflicts. Resolve them under Conflicts, then continue or abort there.', [], said.trim());
 	}
 	if (/Not possible to fast-forward/.test(said)) {
 		return new KomitError('Both sides have new commits, and your pull.ff setting allows fast-forward only. Nothing was changed.', [], said.trim());

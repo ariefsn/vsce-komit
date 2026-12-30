@@ -3,7 +3,7 @@ import { KomitError } from '../core/errors';
 import type { GitAPI, GitRepository } from './api';
 import { stoppedByHook, withoutHooks } from './hooks';
 import { changeableCommit } from './last-commit';
-import { changeWithGit } from './run';
+import { changeWithGit, gitError } from './run';
 import { stagedPaths } from './staging';
 
 export interface CommitOptions {
@@ -60,12 +60,4 @@ async function commitWithoutHooks(gitPath: string, repo: GitRepository, message:
 		'commit', '--quiet', '--file=-', ...(amend ? ['--amend'] : []),
 	], message));
 	await repo.status();
-}
-
-/** The Git extension reports "Failed to execute git" and keeps the reason in stderr. */
-export function gitError(prefix: string, error: unknown): KomitError {
-	const { stderr, stdout, message } = (error ?? {}) as { stderr?: string; stdout?: string; message?: string };
-	const text = stderr?.trim() || stdout?.trim() || message?.trim() || String(error);
-	const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-	return new KomitError(`${prefix}: ${lines[0] ?? 'unknown error'}`, [], lines.length > 1 ? text : undefined);
 }

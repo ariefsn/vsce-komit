@@ -10,6 +10,7 @@ const DRAWINGS = {
 	tree: 'M2 3h7M5 8h9M5 13h9M2.5 3v10H5M2.5 8H5',
 	collapse: 'M4 2l4 4 4-4M4 14l4-4 4 4',
 	expand: 'M4 6l4-4 4 4M4 10l4 4 4-4',
+	discard: 'M3 6h6.5a3.5 3.5 0 0 1 0 7H6M6 3L3 6l3 3',
 	file: 'M9 2H4v12h8V5zM9 2v3h3',
 };
 
@@ -27,6 +28,7 @@ export function fileGroup(group: 'staged' | 'changes', { files, tree, total }: G
 			}, chevron(open), staged ? 'Staged' : 'Changes', h('span', { class: 'badge' }, String(total)))),
 			open && tree && tree.folders.length > 0 && foldButton(group, base, tree),
 			total > 0 && open && viewButton(group),
+			!staged && total > 0 && iconButton('Discard all…', DRAWINGS.discard, () => act({ type: 'discard' }), { id: 'discard-all' }),
 			total > 0 && button(`${rows.verb} all`, { type: rows.type }, { class: 'link' })),
 		open && (total === 0
 			? h('p', { class: 'muted none' }, staged ? 'Nothing staged' : 'No other changes')
@@ -65,6 +67,7 @@ class Rows {
 			f.letter !== 'D' && iconButton('Open File', DRAWINGS.file, () => act({ type: 'openFile', path: f.path }), {
 				'aria-label': `Open file ${f.name}`,
 			}),
+			this.discard(f.name, { path: f.path }),
 			this.move(f.name, { path: f.path }));
 	}
 
@@ -78,9 +81,15 @@ class Rows {
 				},
 					chevron(open), h('span', { class: 'name' }, folder.name),
 					!open && h('span', { class: 'muted small' }, String(folder.count))),
+				this.discard(`folder ${folder.path}`, { folder: folder.path }),
 				this.move(`folder ${folder.path}`, { folder: folder.path })),
 			...(open ? this.tree(folder, depth + 1) : []),
 		];
+	}
+
+	/** Asks first. What is staged has to be unstaged before it can be thrown away. */
+	private discard(what: string, selection: { path?: string; folder?: string }): HTMLElement | false {
+		return !this.staged && iconButton('Discard…', DRAWINGS.discard, () => act({ type: 'discard', ...selection }), { 'aria-label': `Discard changes in ${what}` });
 	}
 
 	private move(what: string, selection: { path?: string; folder?: string }): HTMLElement {
@@ -90,10 +99,10 @@ class Rows {
 	}
 }
 
-const indent = (depth: number) => `d${Math.min(depth, 8)}`;
+export const indent = (depth: number) => `d${Math.min(depth, 8)}`;
 
 /** Shows what clicking gives: the list icon while the tree is up, and the other way round. */
-function viewButton(group: string): HTMLElement {
+export function viewButton(group: string): HTMLElement {
 	const next = store.state?.commit?.view === 'tree' ? 'list' : 'tree';
 	return iconButton(`View as ${next}`, DRAWINGS[next], () => act({ type: 'fileView', value: next }), { id: `view-${group}` });
 }

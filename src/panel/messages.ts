@@ -1,5 +1,6 @@
 import type { AgentAction, AgentPermission } from '../agent/permission';
 import type { FormValue } from '../core/setting-values';
+import type { StashWhat } from '../git/stash';
 import type { NewProvider } from '../providers/add';
 import type { ProfileField } from '../providers/fields';
 import type { ProviderTask } from '../providers/profiles';
@@ -48,6 +49,13 @@ export type RepoMessage =
 	| { type: 'message'; value: string }
 	| ({ type: 'stage' } & Selection)
 	| ({ type: 'unstage' } & Selection)
+	| ({ type: 'discard' } & Selection)
+	| { type: 'openConflict' | 'resolveConflict'; path: string }
+	| { type: 'continueOperation' | 'abortOperation' }
+	| { type: 'stash'; what: StashWhat; name: string }
+	| { type: 'applyStash' | 'popStash' | 'dropStash' | 'showStash'; id: string }
+	| { type: 'openStashFile'; id: string; path: string }
+	| { type: 'dropAllStashes' | 'proposeStash' | 'cancelStashProposal' }
 	| { type: 'open'; path: string; staged: boolean }
 	| { type: 'openFile'; path: string }
 	| { type: 'generate' | 'regenerate' | 'cancel' | 'undoCommit' }

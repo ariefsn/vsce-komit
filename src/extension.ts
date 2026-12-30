@@ -1,12 +1,15 @@
 import * as vscode from 'vscode';
 import { startAgentSupport } from './agent';
-import { initErrorOutput, showError } from './core/errors';
+import { initErrorOutput, output, showError } from './core/errors';
 import { keys } from './core/keys';
 import { getGitAPI, type GitAPI } from './git/api';
 import { resolveRepository } from './git/repositories';
 import { Panel, PANEL_VIEW, PANEL_VIEW_SECONDARY } from './panel/provider';
 import { startSharing } from './shared-setup';
 import { pickBranch } from './ui/branch';
+import { discardChanges } from './ui/discard';
+import { abortCurrent, continueCurrent } from './ui/operation';
+import { apply, pop, stashWithName } from './ui/stash';
 import { fetchBranches, pullBranch, pushBranch } from './ui/sync';
 import { commitFromBox, runOnRepository, undoLastCommit } from './ui/commit';
 import { configure } from './ui/configure';
@@ -51,6 +54,19 @@ export async function activate(context: vscode.ExtensionContext) {
 			runOnRepository(arg?.rootUri, (_api, repo) => fetchBranches(repo)).catch(showError)),
 		vscode.commands.registerCommand('komit.switchBranch', (arg?: { rootUri?: vscode.Uri }) =>
 			runOnRepository(arg?.rootUri, pickBranch).catch(showError)),
+		vscode.commands.registerCommand('komit.stash', (arg?: { rootUri?: vscode.Uri }) =>
+			runOnRepository(arg?.rootUri, stashWithName).catch(showError)),
+		vscode.commands.registerCommand('komit.applyStash', (arg?: { rootUri?: vscode.Uri }) =>
+			runOnRepository(arg?.rootUri, (api, repo) => apply(api, repo)).catch(showError)),
+		vscode.commands.registerCommand('komit.popStash', (arg?: { rootUri?: vscode.Uri }) =>
+			runOnRepository(arg?.rootUri, (api, repo) => pop(api, repo)).catch(showError)),
+		vscode.commands.registerCommand('komit.discardAll', (arg?: { rootUri?: vscode.Uri }) =>
+			runOnRepository(arg?.rootUri, (api, repo) => discardChanges(api, repo, () => true)).catch(showError)),
+		vscode.commands.registerCommand('komit.continueOperation', (arg?: { rootUri?: vscode.Uri }) =>
+			runOnRepository(arg?.rootUri, continueCurrent).catch(showError)),
+		vscode.commands.registerCommand('komit.abortOperation', (arg?: { rootUri?: vscode.Uri }) =>
+			runOnRepository(arg?.rootUri, abortCurrent).catch(showError)),
+		vscode.commands.registerCommand('komit.showOutput', () => output().show(true)),
 		vscode.commands.registerCommand('komit.undoCommit', (arg?: { rootUri?: vscode.Uri }) =>
 			runOnRepository(arg?.rootUri, undoLastCommit).catch(showError)),
 		vscode.commands.registerCommand('komit.selectProvider', () => selectProvider().catch(showError)),

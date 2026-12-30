@@ -9,6 +9,6 @@ export const syncHandlers: RepoHandlers = {
 	loadBranches: (session, repo) => session.branches.load(repo),
 	switchBranch: (session, repo, { name }) => switchTo(session.api!, repo, String(name)),
 	createBranch: (session, repo, { name }) => startBranch(session.api!, repo, String(name)),
-	proposeBranch: (session, repo) => session.branches.propose(repo),
-	cancelProposal: (session, repo) => session.branches.cancel(repo),
+	proposeBranch: (session, repo) => session.branches.names.propose(repo),
+	cancelProposal: (session, repo) => session.branches.names.cancel(repo),
 };

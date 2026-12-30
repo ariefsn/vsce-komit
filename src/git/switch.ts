@@ -1,7 +1,6 @@
 import { KomitError } from '../core/errors';
-import { gitError } from './commit';
 import { currentOperation } from './operation';
-import { changeWithGit, gitOutput, runGit } from './run';
+import { changeWithGit, gitError, gitOutput, runGit } from './run';
 
 export interface Branches {
 	local: string[];
@@ -81,28 +80,4 @@ export async function branchNameProblem(gitPath: string, cwd: string, name: stri
 	}
 	const { local } = await switchableBranches(gitPath, cwd);
 	return local.includes(name) ? `There already is a branch ${name}.` : undefined;
-}
-
-/** Puts everything away and returns the id of the stash. */
-export async function stashChanges(gitPath: string, cwd: string, message: string, untracked: boolean): Promise<string> {
-	try {
-		await changeWithGit(gitPath, cwd, ['stash', 'push', '--quiet', ...(untracked ? ['--include-untracked'] : []), '-m', message]);
-	} catch (error) {
-		throw gitError('Could not stash your changes', error);
-	}
-	return (await runGit(gitPath, cwd, ['rev-parse', 'refs/stash'])).trim();
-}
-
-/** Brings a stash back, found by its id because its number changes when others are added. */
-export async function restoreStash(gitPath: string, cwd: string, id: string): Promise<void> {
-	const list = (await runGit(gitPath, cwd, ['stash', 'list', '--format=%H'])).split('\n');
-	const index = list.indexOf(id);
-	if (index < 0) {
-		throw new KomitError('That stash is gone. It may have been applied or dropped elsewhere.');
-	}
-	try {
-		await changeWithGit(gitPath, cwd, ['stash', 'pop', '--quiet', '--index', `stash@{${index}}`]);
-	} catch (error) {
-		throw gitError('Your changes do not fit here, so they stay in the stash', error);
-	}
 }

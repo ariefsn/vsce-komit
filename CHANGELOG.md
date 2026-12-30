@@ -9,6 +9,7 @@
 - **Create the PR or MR** from the PR tab, using `gh` for GitHub and `glab` for GitLab. The branch is pushed first if needed, after the same confirmation. Without either tool you can still generate a description and copy its title and body
 - Edit every provider field in the **Providers** tab: name, base URL, API key, model, max tokens, reasoning effort and message length. API keys are still typed into the editor's own password box and stay in the OS keychain
 - **Push, pull, fetch and branches** in the panel, with the number of commits waiting on each side. Switch to a branch or create one, with a name taken from your changes if you like. Nothing is ever force-pushed, and changes that are in the way go into a stash
+- **Discard, stashes and conflicts** in the panel. Discarding asks first and can be undone, a stash is only dropped once its changes are safely back, and a merge or rebase that stops on conflicts can be resolved, continued or aborted there
 - **Amend, undo and commit without hooks**, from the arrow next to **Commit** and the Command Palette. Amend and undo leave commits alone that are already on a remote. When a hook stops a commit, Komit offers to go on without it
 - **A provider per task**: one for commit messages and one for pull requests, if you want them to differ
 - **Settings are shared between editors** on the same machine, through `~/.komit/config.json`. Change one anywhere and the others follow. An editor that already has different settings asks which to keep, and backs up the rest

@@ -1,8 +1,7 @@
 import { KomitError } from '../core/errors';
 import { exec } from '../core/exec';
 import type { GitAPI, GitRepository } from '../git/api';
-import { gitError } from '../git/commit';
-import { runGit } from '../git/run';
+import { gitError, runGit } from '../git/run';
 import { CLI, cliError, QUIET, repoArg } from './cli';
 import type { PrPlan } from './types';
 

@@ -54,7 +54,10 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 		const watch = (repo: GitRepository) => {
 			const key = repo.rootUri.toString();
 			this.repoListeners.get(key)?.dispose();
-			this.repoListeners.set(key, repo.state.onDidChange(() => this.update()));
+			this.repoListeners.set(key, repo.state.onDidChange(() => {
+				this.session.stashes.invalidate(repo);
+				this.update();
+			}));
 		};
 		api.repositories.forEach(watch);
 		this.disposables.push(

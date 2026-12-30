@@ -4,7 +4,7 @@ import { setFileView } from '../file-view';
 import type { GlobalHandlers } from '../session';
 
 /** The only commands the webview may run. */
-const COMMANDS = new Set(['komit.openSettings', 'workbench.trust.manage']);
+const COMMANDS = new Set(['komit.openSettings', 'workbench.trust.manage', 'git.showOutput', 'komit.showOutput']);
 
 const ACTIONS: AgentAction[] = ['commit', 'createPr'];
 const PERMISSIONS: AgentPermission[] = ['ask', 'allow', 'never'];

@@ -13,6 +13,9 @@ export function settingsView(state: State) {
 				value => act({ type: 'settingScope', value }), { id: 'scope' })),
 		...groups(state.settings ?? []),
 		button('Open settings', { type: 'command', value: 'komit.openSettings' }, { class: 'secondary' }),
+		h('div', { class: 'row' },
+			button('Show Git output', { type: 'command', value: 'git.showOutput' }, { class: 'secondary grow', title: 'What the editor ran, and what git said' }),
+			button('Show Komit output', { type: 'command', value: 'komit.showOutput' }, { class: 'secondary grow', title: 'Errors in full, and what was synced' })),
 	];
 }
 

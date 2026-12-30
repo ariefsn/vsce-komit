@@ -35,6 +35,9 @@ function receive(next: State): void {
 	if (state && (state.root !== next.root || state.branch !== next.branch)) {
 		store.newBranch = undefined;
 	}
+	if (state && state.root !== next.root) {
+		store.stashForm = undefined;
+	}
 	store.redrawAnyway = false;
 	store.state = next;
 	render();

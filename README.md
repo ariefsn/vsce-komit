@@ -70,7 +70,13 @@ The card at the top is for the branch and its remote:
 - Pick a branch from the list to switch, remote ones included, or type a new name to create it. If your changes are in the way, Komit offers to stash them first.
 - The **⋯** menu has **Fetch** and **New Branch…**, which can name the branch after your changes.
 
-Changed files are grouped by folder. The icon next to **Staged** and **Changes** switches between that tree and a flat list, and so does `komit.panel.fileView`. The arrows beside it collapse or expand every folder at once.
+Below the changed files:
+
+- **Discard** (the curved arrow on a file, a folder or all of **Changes**) asks first. New files go to the Trash, and changes to the others can be undone from the notification. Staged changes stay.
+- **Stashes** puts changes away under a name, which Komit can suggest: tracked files, new ones too, or only what is staged. Click a stash to see its files, then apply, pop or drop it. A stash that does not fit is always kept, and a dropped one can be undone.
+- **Conflicts** shows up while a merge, rebase, cherry-pick or revert waits for you. Click a file to resolve it, tick it off, then **Continue**, or **Abort** to go back.
+
+Changed files are grouped by folder. The icon next to **Staged** and **Changes** switches between that tree and a flat list, for the files in a stash too, and so does `komit.panel.fileView`. The arrows beside it collapse or expand every folder at once.
 
 With several repositories open, a picker at the top says which one you are working on and how many changes each has.
 
@@ -128,6 +134,12 @@ The command is at `~/.komit/bin/komit` (`komit.cmd` on Windows). It needs no Nod
   > Write a message from the staged changes. This is what the toolbar button runs.
 - Komit: Regenerate Commit Message
   > Ask again for a different take.
+- Komit: Stash, Apply Latest Stash, Pop Latest Stash, Discard All Changes
+  > For changes you do not want in the way, or at all.
+- Komit: Continue Merge or Rebase, Abort Merge or Rebase
+  > Once conflicts are resolved, or to go back.
+- Komit: Show Output
+  > Errors in full, and what was synced.
 - Komit: Push, Pull, Fetch, Switch Branch
   > The same as in the card at the top of the panel.
 - Komit: Commit & Push, Commit (Amend), Commit (No Hooks), Undo Last Commit

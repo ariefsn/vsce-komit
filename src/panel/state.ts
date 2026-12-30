@@ -4,6 +4,7 @@ import { defaultMaxOutputTokens, defaultMessageChars } from '../core/config';
 import { keys } from '../core/keys';
 import { commitTask, tasks } from '../core/tasks';
 import type { GitChange, GitRepository } from '../git/api';
+import { currentOperation } from '../git/operation';
 import { repoName } from '../git/repositories';
 import { unstagedChanges } from '../git/staging';
 import { upstreamOf } from '../git/sync';
@@ -44,7 +45,7 @@ export async function buildState(session: Session) {
 		})),
 		root: session.root,
 		branch: repo?.state.HEAD?.name ?? '',
-		commit: repo && describeCommit(repo, session),
+		commit: repo && await describeCommit(repo, session),
 		sync: repo && describeSync(repo, session),
 		pr: repo && session.pr.describe(repo, session.tab === 'pr'),
 		providers,
@@ -67,7 +68,7 @@ function describeTask(task: ProviderTask) {
 	return { provider: (own ?? getActiveProfile())?.id, own: Boolean(own) };
 }
 
-function describeCommit(repo: GitRepository, session: Session) {
+async function describeCommit(repo: GitRepository, session: Session) {
 	const view = fileView();
 	const describe = (changes: GitChange[]) => {
 		const files = describeChanges(repo, changes);
@@ -77,7 +78,9 @@ function describeCommit(repo: GitRepository, session: Session) {
 		view,
 		staged: describe(repo.state.indexChanges),
 		changes: describe(unstagedChanges(repo)),
-		conflicts: repo.state.mergeChanges.length,
+		conflicts: describeChanges(repo, repo.state.mergeChanges),
+		operation: await currentOperation(session.api!.git.path, repo.rootUri.fsPath).catch(() => undefined),
+		stashes: session.stashes.describe(repo),
 		message: session.lastMessage,
 		generating: tasks.has(commitTask(repo.rootUri)),
 		committing: workOf(repo) === 'commit',
