@@ -1,0 +1,10 @@
+.split { display: flex; position: relative; }
+.split > button:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.split > .more { padding: 5px 9px; border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 1px solid var(--vscode-button-separator, var(--vscode-sideBar-background)); }
+.menu { position: absolute; z-index: 5; top: calc(100% + 3px); right: 0; min-width: min(210px, 100%); padding: 4px; border-radius: 5px; color: var(--vscode-menu-foreground, var(--vscode-foreground)); background: var(--vscode-menu-background, var(--vscode-editorWidget-background)); border: 1px solid var(--vscode-menu-border, var(--vscode-widget-border, transparent)); box-shadow: 0 2px 8px var(--vscode-widget-shadow, transparent); }
+.menu button { display: block; width: 100%; padding: 4px 8px; border: 0; border-radius: 3px; color: inherit; background: none; text-align: left; }
+.menu button:hover, .menu button:focus { color: var(--vscode-menu-selectionForeground, var(--vscode-list-activeSelectionForeground)); background: var(--vscode-menu-selectionBackground, var(--vscode-list-activeSelectionBackground)); outline: none; }
+.menu button[aria-disabled] { opacity: .5; cursor: default; }
+.menu .line { height: 1px; margin: 4px 0; background: var(--vscode-menu-separatorBackground, var(--vscode-widget-border, currentColor)); }
+.menu-button { position: relative; flex: none; }
+.menu-button .menu { min-width: 150px; }

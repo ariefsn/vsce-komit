@@ -22,5 +22,9 @@
     },
     "include": [
         "src"
+    ],
+    // Runs in the panel, not in Node, so it has its own configuration.
+    "exclude": [
+        "src/webview"
     ]
 }

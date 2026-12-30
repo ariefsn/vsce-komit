@@ -1,0 +1,24 @@
+.repo { padding: 7px 10px; background: var(--vscode-sideBarSectionHeader-background, transparent); }
+.files { overflow: hidden; }
+.head { padding: 6px 10px; background: var(--vscode-sideBarSectionHeader-background, transparent); }
+.toggle { display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 0; background: none; border: 0; color: inherit; font-weight: 600; }
+.files .badge { margin-left: 2px; font-weight: 400; }
+.files ul, .files > .none { padding: 4px 0; border-top: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent)); }
+.files > .none, .files li.none { padding: 6px 10px; }
+.files ul { max-height: 260px; overflow-y: auto; }
+.files li { padding: 0 10px; }
+.files li:hover { background: var(--vscode-list-hoverBackground); }
+li.row.d1 { padding-left: 24px; } li.row.d2 { padding-left: 38px; } li.row.d3 { padding-left: 52px; } li.row.d4 { padding-left: 66px; }
+li.row.d5 { padding-left: 80px; } li.row.d6 { padding-left: 94px; } li.row.d7 { padding-left: 108px; } li.row.d8 { padding-left: 122px; }
+.chevron { flex: none; width: 1em; text-align: center; }
+.file { display: flex; gap: 7px; align-items: baseline; padding: 3px 0; background: none; border: 0; color: inherit; text-align: left; overflow: hidden; }
+.letter { width: 1em; flex: none; text-align: center; font-weight: 600; color: var(--vscode-gitDecoration-modifiedResourceForeground, var(--vscode-charts-yellow)); }
+.s-A, .s-U { color: var(--vscode-gitDecoration-untrackedResourceForeground, var(--vscode-charts-green)); }
+.s-D { color: var(--vscode-gitDecoration-deletedResourceForeground, var(--vscode-charts-red)); }
+.s-R, .s-C { color: var(--vscode-gitDecoration-renamedResourceForeground, var(--vscode-charts-blue)); }
+.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gone { text-decoration: line-through; }
+.folder { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92em; color: var(--vscode-descriptionForeground); }
+.icon { flex: none; width: 22px; height: 22px; padding: 0; background: none; border: 0; color: inherit; font-size: 1.2em; line-height: 1; }
+.icon:hover { background: var(--vscode-toolbar-hoverBackground); }
+.icon svg { display: block; width: 14px; height: 14px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; }

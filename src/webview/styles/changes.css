@@ -1,0 +1,15 @@
+.files .actions { padding: 8px 10px; border-top: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent)); }
+.conflicts { border-color: var(--vscode-inputValidation-warningBorder, var(--vscode-charts-yellow)); }
+.conflicts .badge { margin-left: 8px; }
+/* No clipping here, unlike the other lists: its menus open over what is below. */
+.stash-list { max-height: 260px; padding: 4px 0; overflow-y: auto; border-top: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent)); }
+.stash-list li { padding: 0 10px; gap: 4px; }
+.stash-list li:hover { background: var(--vscode-list-hoverBackground); }
+.stash-form { padding: 8px 10px; border-top: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent)); }
+.split-message { padding: 8px 10px; }
+.split-message textarea { display: block; }
+.split-note { padding: 0 10px 8px; }
+.split-card ul { max-height: 200px; }
+/* Wide enough for its longest choice to stay readable, and lower than a field. */
+.place { flex: none; width: 100px; height: 24px !important; padding: 1px 22px 1px 6px; font-size: .92em; }
+.block { display: block; }

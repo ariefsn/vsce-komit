@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { KomitError, SELECT_MODEL, SELECT_PROVIDER } from '../errors';
+import { KomitError, SELECT_MODEL, SELECT_PROVIDER } from '../core/errors';
 import type { Provider, ProviderProfile } from './types';
 
 export const DEFAULT_MAX_TOKENS = 512;
@@ -18,7 +18,7 @@ interface HttpResult {
 }
 
 /** Shared request plumbing for the HTTP-based provider classes. */
-abstract class HttpProvider implements Provider {
+export abstract class HttpProvider implements Provider {
 	constructor(
 		readonly profile: ProviderProfile,
 		protected readonly apiKey: string,
@@ -40,6 +40,14 @@ abstract class HttpProvider implements Provider {
 			throw new KomitError(`Provider "${this.profile.label}" has no base URL configured.`, [SELECT_PROVIDER]);
 		}
 		return url.replace(/\/+$/, '');
+	}
+
+	/** A profile can be saved before a model is picked, but it cannot be used. */
+	protected get model(): string {
+		if (!this.profile.model) {
+			throw new KomitError(`Pick a model for ${this.profile.label} first.`, [SELECT_MODEL]);
+		}
+		return this.profile.model;
 	}
 
 	abstract generate(instruction: string, token: vscode.CancellationToken): Promise<string>;
@@ -169,89 +177,4 @@ function describeCause(err: unknown): string {
 	const cause = (err as { cause?: unknown }).cause;
 	const reason = cause instanceof Error ? `${cause.name}: ${cause.message}` : cause ? String(cause) : '';
 	return reason ? `${err.message}\nCause: ${reason}` : err.message;
-}
-
-interface OpenAiResponse {
-	choices?: {
-		finish_reason?: string;
-		message?: { content?: string; reasoning_content?: string; reasoning?: string };
-	}[];
-}
-
-interface OpenAiModels {
-	data?: { id?: string }[];
-}
-
-export class OpenAiProvider extends HttpProvider {
-	async generate(instruction: string, token: vscode.CancellationToken): Promise<string> {
-		const headers: Record<string, string> = { 'content-type': 'application/json' };
-		if (this.apiKey) {
-			headers.authorization = `Bearer ${this.apiKey}`;
-		}
-
-		const { json, details } = await this.request('/chat/completions', {
-			method: 'POST',
-			headers,
-			body: JSON.stringify({
-				model: this.profile.model,
-				messages: [{ role: 'user', content: instruction }],
-				max_tokens: this.maxTokens,
-				// Only when set: strict APIs reject fields they do not know.
-				...(this.profile.reasoningEffort ? { reasoning_effort: this.profile.reasoningEffort } : {}),
-			}),
-		}, token);
-
-		const choice = (json as OpenAiResponse).choices?.[0];
-		const text = choice?.message?.content;
-		if (!text) {
-			const reasoned = Boolean(choice?.message?.reasoning_content || choice?.message?.reasoning);
-			throw this.emptyResponse(choice?.finish_reason === 'length' || reasoned, details);
-		}
-		return text;
-	}
-
-	async listModels(): Promise<string[]> {
-		const headers: Record<string, string> = {};
-		if (this.apiKey) {
-			headers.authorization = `Bearer ${this.apiKey}`;
-		}
-
-		const source = new vscode.CancellationTokenSource();
-		try {
-			const { json } = await this.request('/models', { method: 'GET', headers }, source.token);
-			return ((json as OpenAiModels).data ?? []).map(m => m.id).filter((id): id is string => Boolean(id)).sort();
-		} finally {
-			source.dispose();
-		}
-	}
-}
-
-interface AnthropicResponse {
-	stop_reason?: string;
-	content?: { type?: string; text?: string }[];
-}
-
-export class AnthropicProvider extends HttpProvider {
-	async generate(instruction: string, token: vscode.CancellationToken): Promise<string> {
-		const { json, details } = await this.request('/v1/messages', {
-			method: 'POST',
-			headers: {
-				'content-type': 'application/json',
-				'x-api-key': this.apiKey,
-				'anthropic-version': '2023-06-01',
-			},
-			body: JSON.stringify({
-				model: this.profile.model,
-				max_tokens: this.maxTokens,
-				messages: [{ role: 'user', content: instruction }],
-			}),
-		}, token);
-
-		const response = json as AnthropicResponse;
-		const text = response.content?.find(block => block.type === 'text')?.text;
-		if (!text) {
-			throw this.emptyResponse(response.stop_reason === 'max_tokens', details);
-		}
-		return text;
-	}
 }

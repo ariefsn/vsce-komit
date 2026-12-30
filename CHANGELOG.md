@@ -1,5 +1,31 @@
 # Change Log
 
+## [1.0.0]
+
+- Add the **Komit panel**, a tab in the right-hand side bar next to Claude Code and Codex. Stage files, generate, edit and commit without leaving it, and reach every other Komit feature from its PR, Graph, Providers and Settings tabs. It needs VS Code 1.106; older versions show it in the activity bar
+- Changed files are shown as a **tree** you can collapse, one folder or all at once, with staging per folder, or as a flat list. Switch in the panel or with `komit.panel.fileView`
+- Add support for **any AI agent**. Claude Code, Codex, Gemini CLI, Cursor and anything else that speaks MCP or can run a command can write commit messages, divide changes into commits, commit, and write and create pull requests through Komit. Set it up with **Komit: Connect AI Agents**
+- Every commit or pull request an agent asks for is **shown in the editor for you to confirm**, with the exact text. Change this with `komit.agent.commit` and `komit.agent.createPr` (`ask`, `allow` or `never`). Komit refuses if the staged changes are no longer the ones the message was written for
+- **Create the PR or MR** from the PR tab, using `gh` for GitHub and `glab` for GitLab. The branch is pushed first if needed, after the same confirmation. Without either tool you can still generate a description and copy its title and body
+- Edit every provider field in the **Providers** tab: name, base URL, API key, model, max tokens, reasoning effort and message length. A key typed there goes straight to the system keychain and is never shown again
+- **Push, pull, fetch and branches** in the panel, with the number of commits waiting on each side. Switch to a branch or create one, with a name taken from your changes if you like. Nothing is ever force-pushed, and changes that are in the way go into a stash
+- **Discard, stashes and conflicts** in the panel. Discarding asks first and can be undone, a stash is only dropped once its changes are safely back, and a merge or rebase that stops on conflicts can be resolved, continued or aborted there
+- **Amend, undo and commit without hooks**, from the arrow next to **Commit** and the Command Palette. Amend and undo leave commits alone that are already on a remote. When a hook stops a commit, Komit offers to go on without it
+- **Split Commits** divides your changes into several commits, each with its own files and message. Go over them in the panel, with `komit split`, or let an AI agent use `komit_split`. What is staged stays safe when a commit fails
+- **Graph tab** with the history of all branches or just yours. Click a commit for its message and files, and a file for what changed in it. Commits that are not pushed yet are marked
+- **Tags** in the Graph tab: create them at any commit, with a message Komit can write from the commits since the last one, and push or delete them here or on the remote. Pushing asks first, never replaces a tag, and warns when it may start a release. In the terminal: `komit graph` and `komit tag`
+- **Use Komit in the terminal**, with no editor open. `komit` writes a message and commits it after you agree, and there are commands to amend, undo, push, pull, switch branches, stash, discard and create a PR. It uses the settings and API keys of your editors. AI agents can write messages without an editor too, and commit once you confirm through the agent
+- **Settings, providers and API keys from the terminal**, with `komit config` and `komit provider`. Open editors follow along. **Komit: Install 'komit' Command in PATH** makes the command work everywhere
+- **Completion with Tab** for that command in bash, zsh and Oh My Zsh: commands, options and branches. See the [command line guide](https://github.com/ariefsn/vsce-komit/blob/main/CLI.md)
+- **A provider per task**: one for commit messages and one for pull requests, if you want them to differ
+- **Settings are shared between editors** on the same machine, through `~/.komit/config.json`. Change one anywhere and the others follow. An editor that already has different settings asks which to keep, and backs up the rest
+- **API keys moved to the system keychain**, so you enter each one once for all editors. Existing keys are copied, checked, and then removed from the editor's own storage. Version 0.8.0 cannot read them there
+- The privacy notice now also appears before the first pull request description, not only before the first commit message
+- A **refresh button** at the top of the panel. The panel also says what is wrong instead of staying empty, for example when the window has to be reloaded after an update
+- Fix generating with only `komit.excludeGlobs.additional` set, which failed with "not iterable"
+- Existing commands and settings work as before
+- Not tested directly yet: Windows, Linux, Gemini CLI, agents confirming a commit without an editor, and pull requests, merge requests and tags from the terminal on a live server
+
 ## [0.8.0]
 
 - Add **reasoning effort per provider** for OpenAI-compatible APIs. Set it in **Manage Providers → Change reasoning effort…**, or as `reasoningEffort` (`low`, `medium` or `high`) on a profile. It is sent as `reasoning_effort` only when set, so APIs that reject unknown fields keep working. Setting it to low stops reasoning models using their whole token budget before they answer

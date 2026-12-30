@@ -1,0 +1,6 @@
+.repo, .sync { display: flex; flex-direction: column; gap: 7px; }
+/* So the list of branches can be laid over what follows instead of pushing it down. */
+.sync { position: relative; }
+.sync .combo-open { position: relative; }
+.sync .combo-list { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; }
+.sync .icon { width: 28px; height: 28px; }

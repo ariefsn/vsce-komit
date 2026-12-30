@@ -1,5 +1,7 @@
 import * as vscode from 'vscode';
-import { createProvider, getProfiles, updateProfile } from '../providers/registry';
+import type { KeyStore } from '../core/keys';
+import { listModels } from '../providers/catalogue';
+import { getProfiles, updateProfile } from '../providers/profiles';
 import type { ProviderProfile } from '../providers/types';
 
 interface ProfileItem extends vscode.QuickPickItem {
@@ -42,8 +44,9 @@ export async function pickProvider(activeId: string | undefined): Promise<Provid
  * Model picker (FR-6). Queries the provider's catalogue where the protocol supports
  * it. Where it does not, this falls back to free text without an error toast.
  */
-export async function pickModel(profile: ProviderProfile, secrets: vscode.SecretStorage): Promise<string | undefined> {
-	const models = await listModelsQuietly(profile, secrets);
+export async function pickModel(profile: ProviderProfile, keys: KeyStore): Promise<string | undefined> {
+	// An endpoint without a catalogue is normal, not an error (FR-6).
+	const models = await listModels(profile, keys).catch(() => []);
 
 	if (models.length === 0) {
 		return vscode.window.showInputBox({
@@ -68,16 +71,6 @@ export async function pickModel(profile: ProviderProfile, secrets: vscode.Secret
 	});
 
 	return picked?.label;
-}
-
-async function listModelsQuietly(profile: ProviderProfile, secrets: vscode.SecretStorage): Promise<string[]> {
-	try {
-		const provider = await createProvider(profile, secrets, 15_000);
-		return provider.listModels ? await provider.listModels() : [];
-	} catch {
-		// An endpoint without a catalogue is normal, not an error (FR-6).
-		return [];
-	}
 }
 
 export async function setModel(profile: ProviderProfile, model: string): Promise<void> {

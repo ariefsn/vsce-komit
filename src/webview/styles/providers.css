@@ -1,0 +1,12 @@
+.cards { display: flex; flex-direction: column; gap: 6px; }
+.card { border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent)); border-radius: 6px; }
+.card.active { border-color: var(--vscode-focusBorder); }
+.summary { display: flex; gap: 8px; width: 100%; padding: 8px 10px; background: none; border: 0; color: inherit; text-align: left; }
+.summary:hover { background: var(--vscode-list-hoverBackground); }
+.summary .grow > span { display: block; }
+.badge { margin-left: 8px; padding: 1px 6px; border-radius: 8px; font-size: .85em; color: var(--vscode-badge-foreground); background: var(--vscode-badge-background); }
+.details { display: flex; flex-direction: column; gap: 10px; padding: 6px 10px 10px; }
+.field { display: flex; flex-direction: column; gap: 3px; }
+.field label, .field .label { color: var(--vscode-descriptionForeground); }
+.details.add, .card > .head + .details { padding-top: 10px; }
+.agents { display: flex; flex-direction: column; gap: 6px; }

@@ -1,0 +1,26 @@
+* { box-sizing: border-box; }
+body { padding: 0; margin: 0; color: var(--vscode-foreground); font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); }
+h2 { font-size: inherit; font-weight: 600; margin: 0; }
+p { margin: 0; line-height: 1.4; }
+ul { list-style: none; margin: 0; padding: 0; }
+main { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+main > h2:not(:first-child) { margin-top: 12px; }
+
+.row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.grow { flex: 1 1 0; min-width: 0; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.muted { color: var(--vscode-descriptionForeground); }
+.small { font-size: .92em; }
+.none { padding: 2px 0; }
+.empty { padding: 16px 0; color: var(--vscode-descriptionForeground); }
+.note { padding: 7px 9px; border-radius: 4px; background: var(--vscode-textBlockQuote-background, var(--vscode-editorWidget-background)); }
+
+.loading { padding: 16px 12px; color: var(--vscode-descriptionForeground); animation: appear .2s .6s both; }
+@keyframes appear { from { opacity: 0; } }
+.trouble { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px 12px; overflow-wrap: anywhere; }
+.trouble-title { font-weight: 600; }
+
+.busy { min-height: 30px; }
+.spinner { width: 13px; height: 13px; border: 2px solid var(--vscode-progressBar-background); border-right-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 4s; } }

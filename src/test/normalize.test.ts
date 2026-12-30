@@ -1,6 +1,6 @@
 import * as assert from 'assert';
-
-import { fitMessage, normalize } from '../normalize';
+import { fitMessage } from '../generate/fit';
+import { normalize } from '../generate/normalize';
 
 const FENCE = '```';
 const GENERATED = '🤖 Generated with [Claude Code](https://claude.com/claude-code)';

@@ -1,5 +1,11 @@
 const esbuild = require("esbuild");
 
+const { version, contributes } = require('./package.json');
+
+/** What the command line needs to know about the settings, since it has no editor to ask. */
+const settings = Object.fromEntries(Object.entries(contributes.configuration.properties)
+	.map(([key, { type, default: value, enum: values }]) => [key, { type, default: value, enum: values }]));
+
 const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
 
@@ -26,30 +32,56 @@ const esbuildProblemMatcherPlugin = {
 };
 
 async function main() {
-	const ctx = await esbuild.context({
-		entryPoints: [
-			'src/extension.ts'
-		],
+	/** The same in the extension and its panel, which notices when the two do not belong together. */
+	const define = { KOMIT_BUILD: JSON.stringify(`${version}-${Date.now()}`) };
+	const common = {
 		bundle: true,
-		format: 'cjs',
 		minify: production,
 		sourcemap: !production,
 		sourcesContent: false,
-		platform: 'node',
-		target: 'node18',
-		outfile: 'dist/extension.js',
-		external: ['vscode'],
 		logLevel: 'silent',
+		outdir: 'dist',
 		plugins: [
 			/* add to the end of plugins array */
 			esbuildProblemMatcherPlugin,
 		],
-	});
+	};
+	const contexts = await Promise.all([
+		esbuild.context({
+			...common,
+			entryPoints: { extension: 'src/extension.ts' },
+			define,
+			format: 'cjs',
+			platform: 'node',
+			target: 'node18',
+			external: ['vscode'],
+		}),
+		esbuild.context({
+			...common,
+			// The `komit` command. It runs outside the editor, with a stand-in for the editor's API.
+			entryPoints: { agent: 'src/cli/index.ts' },
+			format: 'cjs',
+			platform: 'node',
+			target: 'node18',
+			mainFields: ['module', 'main'],
+			define: { KOMIT_VERSION: JSON.stringify(version), KOMIT_SETTINGS: JSON.stringify(settings) },
+			alias: { vscode: './src/cli/vscode/index.ts' },
+		}),
+		esbuild.context({
+			...common,
+			entryPoints: { webview: 'src/webview/main.ts' },
+			define,
+			format: 'iife',
+			platform: 'browser',
+			// RSCode and other editors draw the panel with WebKit instead of Chromium.
+			target: ['chrome114', 'safari16'],
+		}),
+	]);
 	if (watch) {
-		await ctx.watch();
+		await Promise.all(contexts.map(ctx => ctx.watch()));
 	} else {
-		await ctx.rebuild();
-		await ctx.dispose();
+		await Promise.all(contexts.map(ctx => ctx.rebuild()));
+		await Promise.all(contexts.map(ctx => ctx.dispose()));
 	}
 }
 

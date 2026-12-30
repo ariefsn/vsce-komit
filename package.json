@@ -1,9 +1,9 @@
 {
   "name": "komit",
   "displayName": "Komit",
-  "description": "Generate commit messages and PR descriptions from your changes, using any AI provider.",
+  "description": "Generate commit messages and PR descriptions from your changes, using any AI provider. Works from its own panel, or from any AI agent.",
   "icon": "assets/icon.png",
-  "version": "0.8.0",
+  "version": "1.0.0",
   "publisher": "ariefsn",
   "license": "MIT",
   "engines": {
@@ -55,7 +55,14 @@
     "vscodium",
     "source-control",
     "pull-request",
-    "pr-description"
+    "pr-description",
+    "mcp",
+    "ai-agent",
+    "codex",
+    "claude-code",
+    "merge-request",
+    "gitlab",
+    "github"
   ],
   "extensionKind": [
     "workspace"
@@ -67,6 +74,8 @@
       "restrictedConfigurations": [
         "komit.providers",
         "komit.activeProvider",
+        "komit.commitProvider",
+        "komit.prProvider",
         "komit.prompt",
         "komit.excludeGlobs",
         "komit.excludeGlobs.additional",
@@ -98,6 +107,17 @@
   "contributes": {
     "commands": [
       {
+        "command": "komit.openPanel",
+        "title": "Open Panel",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.refreshPanel",
+        "title": "Refresh Panel",
+        "category": "Komit",
+        "icon": "$(refresh)"
+      },
+      {
         "command": "komit.generate",
         "title": "Generate Commit Message",
         "category": "Komit",
@@ -109,6 +129,81 @@
         "title": "Regenerate Commit Message",
         "category": "Komit",
         "enablement": "komit.hasStagedChanges"
+      },
+      {
+        "command": "komit.commitPush",
+        "title": "Commit & Push",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.commitAmend",
+        "title": "Commit (Amend)",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.commitNoHooks",
+        "title": "Commit (No Hooks)",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.undoCommit",
+        "title": "Undo Last Commit",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.push",
+        "title": "Push",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.pull",
+        "title": "Pull",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.fetch",
+        "title": "Fetch",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.switchBranch",
+        "title": "Switch Branch",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.stash",
+        "title": "Stash",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.applyStash",
+        "title": "Apply Latest Stash",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.popStash",
+        "title": "Pop Latest Stash",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.discardAll",
+        "title": "Discard All Changes",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.continueOperation",
+        "title": "Continue Merge or Rebase",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.abortOperation",
+        "title": "Abort Merge or Rebase",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.showOutput",
+        "title": "Show Output",
+        "category": "Komit"
       },
       {
         "command": "komit.generatePr",
@@ -149,9 +244,70 @@
         "command": "komit.openSettings",
         "title": "Open Settings",
         "category": "Komit"
+      },
+      {
+        "command": "komit.connectAgents",
+        "title": "Connect AI Agents",
+        "category": "Komit"
+      },
+      {
+        "command": "komit.installCommand",
+        "title": "Install 'komit' Command in PATH",
+        "category": "Komit"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "komit",
+          "title": "Komit",
+          "icon": "media/komit.svg",
+          "when": "komit.noSecondarySidebar"
+        }
+      ],
+      "secondarySidebar": [
+        {
+          "id": "komit-secondary",
+          "title": "Komit",
+          "icon": "media/komit.svg",
+          "when": "!komit.noSecondarySidebar"
+        }
+      ]
+    },
+    "views": {
+      "komit": [
+        {
+          "type": "webview",
+          "id": "komit.panel",
+          "name": "Komit",
+          "icon": "media/komit.svg",
+          "when": "komit.noSecondarySidebar"
+        }
+      ],
+      "komit-secondary": [
+        {
+          "type": "webview",
+          "id": "komit.panelSecondary",
+          "name": "Komit",
+          "icon": "media/komit.svg",
+          "when": "!komit.noSecondarySidebar"
+        }
+      ]
+    },
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "komit.agent",
+        "label": "Komit"
       }
     ],
     "menus": {
+      "view/title": [
+        {
+          "command": "komit.refreshPanel",
+          "group": "navigation@1",
+          "when": "view == komit.panel || view == komit.panelSecondary"
+        }
+      ],
       "scm/title": [
         {
           "command": "komit.generate",
@@ -253,6 +409,13 @@
                 "type": "number",
                 "minimum": 0,
                 "description": "Most characters in the whole commit message for this provider, trailers included. 0 means no limit. Leave out to use komit.limits.messageChars."
+              },
+              "modelArgs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "cli only: how to pass a model, such as [\"--model\", \"{model}\"]. Not needed for claude, codex, gemini and opencode."
               }
             }
           }
@@ -261,6 +424,16 @@
           "type": "string",
           "default": "",
           "description": "Id of the profile currently in use."
+        },
+        "komit.commitProvider": {
+          "type": "string",
+          "default": "",
+          "description": "Id of the profile that writes commit messages. Leave empty for the active one."
+        },
+        "komit.prProvider": {
+          "type": "string",
+          "default": "",
+          "description": "Id of the profile that writes pull request descriptions. Leave empty for the active one."
         },
         "komit.conventionalCommits": {
           "type": "boolean",
@@ -568,6 +741,51 @@
           "type": "boolean",
           "default": false,
           "description": "Discard text already in the commit box instead of treating it as intent to refine."
+        },
+        "komit.agent.commit": {
+          "type": "string",
+          "enum": [
+            "ask",
+            "allow",
+            "never"
+          ],
+          "enumDescriptions": [
+            "Show the exact text in the editor and wait for you",
+            "Rely on the agent's own permission prompt",
+            "Agents can write messages but not commit through Komit"
+          ],
+          "default": "ask",
+          "scope": "application",
+          "markdownDescription": "What happens when an AI agent asks Komit to commit."
+        },
+        "komit.agent.createPr": {
+          "type": "string",
+          "enum": [
+            "ask",
+            "allow",
+            "never"
+          ],
+          "enumDescriptions": [
+            "Show the exact text in the editor and wait for you",
+            "Rely on the agent's own permission prompt",
+            "Agents can write descriptions but not create anything through Komit"
+          ],
+          "default": "ask",
+          "scope": "application",
+          "markdownDescription": "What happens when an AI agent asks Komit to create a pull or merge request, which pushes the branch if needed."
+        },
+        "komit.panel.fileView": {
+          "type": "string",
+          "enum": [
+            "tree",
+            "list"
+          ],
+          "enumDescriptions": [
+            "Grouped by folder, which can be collapsed",
+            "One flat list"
+          ],
+          "default": "tree",
+          "description": "How the Komit panel shows changed files."
         }
       }
     }
@@ -579,29 +797,31 @@
     "watch:esbuild": "node esbuild.js --watch",
     "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
     "package": "yarn run check-types && yarn run lint && node esbuild.js --production",
-    "compile-tests": "tsc -p . --outDir out",
+    "compile-tests": "node -e \"fs.rmSync('out', { recursive: true, force: true })\" && tsc -p . --outDir out",
     "watch-tests": "tsc -p . -w --outDir out",
     "pretest": "yarn run compile-tests && yarn run compile && yarn run lint",
-    "check-types": "tsc --noEmit",
-    "lint": "eslint src",
+    "check-types": "tsc --noEmit && tsc -p src/webview",
+    "lint": "eslint src && node scripts/check-css-length.js",
     "test": "vscode-test",
     "vsix": "yarn run package && vsce package --no-dependencies",
     "publish:vsce": "vsce publish --packagePath komit-$npm_package_version.vsix",
     "publish:ovsx": "ovsx publish komit-$npm_package_version.vsix"
   },
   "devDependencies": {
-    "@types/vscode": "^1.86.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@types/mocha": "^10.0.10",
     "@types/node": "18.x",
-    "@vscode/vsce": "^3.2.0",
-    "ovsx": "^0.10.0",
-    "typescript-eslint": "^8.61.1",
-    "eslint": "^10.5.0",
-    "esbuild": "^0.28.1",
-    "npm-run-all": "^4.1.5",
-    "typescript": "^6.0.3",
+    "@types/vscode": "^1.86.0",
     "@vscode/test-cli": "^0.0.15",
-    "@vscode/test-electron": "^3.0.0"
+    "@vscode/test-electron": "^3.0.0",
+    "@vscode/vsce": "^3.2.0",
+    "esbuild": "^0.28.1",
+    "eslint": "^10.5.0",
+    "jsonc-parser": "^3.3.1",
+    "npm-run-all": "^4.1.5",
+    "ovsx": "^0.10.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.61.1"
   },
   "resolutions": {
     "diff": "^8.0.4",
