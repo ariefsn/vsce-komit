@@ -1,12 +1,12 @@
 import { type ProviderProfile, type ProviderType, REASONING_EFFORTS, type ReasoningEffort } from './types';
 
 /** Fields a user can edit as plain values. The API key is not one: it only lives in the keychain. */
-export type ProfileField = 'label' | 'model' | 'baseUrl' | 'maxTokens' | 'reasoningEffort' | 'messageChars';
+export type ProfileField = 'label' | 'model' | 'baseUrl' | 'maxTokens' | 'reasoningEffort' | 'extraBody' | 'messageChars';
 
 const FIELDS: Record<ProviderType, ProfileField[]> = {
 	cli: ['label', 'model', 'messageChars'],
-	openai: ['label', 'baseUrl', 'model', 'maxTokens', 'reasoningEffort', 'messageChars'],
-	anthropic: ['label', 'baseUrl', 'model', 'maxTokens', 'messageChars'],
+	openai: ['label', 'baseUrl', 'model', 'maxTokens', 'reasoningEffort', 'extraBody', 'messageChars'],
+	anthropic: ['label', 'baseUrl', 'model', 'maxTokens', 'extraBody', 'messageChars'],
 };
 
 export function fieldsFor(type: ProviderType): ProfileField[] {
@@ -47,6 +47,17 @@ export function validateField(field: ProfileField, value: string): string | unde
 			return text === '' || (REASONING_EFFORTS as readonly string[]).includes(text)
 				? undefined
 				: `Use ${REASONING_EFFORTS.join(', ')}, or leave empty`;
+		case 'extraBody':
+			return text === '' || parseObject(text) ? undefined : 'Enter a JSON object, such as {"thinking": {"type": "disabled"}}, or leave empty';
+	}
+}
+
+function parseObject(text: string): Record<string, unknown> | undefined {
+	try {
+		const value: unknown = JSON.parse(text);
+		return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+	} catch {
+		return undefined;
 	}
 }
 
@@ -86,6 +97,15 @@ export function withField(profile: ProviderProfile, field: ProfileField, value: 
 				next.reasoningEffort = text as ReasoningEffort;
 			}
 			break;
+		case 'extraBody': {
+			const extra = text === '' ? {} : parseObject(text)!;
+			if (Object.keys(extra).length) {
+				next.extraBody = extra;
+			} else {
+				delete next.extraBody;
+			}
+			break;
+		}
 	}
 	return next;
 }

@@ -23,6 +23,7 @@ export class OpenAiProvider extends HttpProvider {
 			method: 'POST',
 			headers,
 			body: JSON.stringify({
+				...this.extraBody,
 				model: this.model,
 				messages: [{ role: 'user', content: instruction }],
 				max_tokens: this.maxTokens,

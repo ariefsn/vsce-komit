@@ -289,6 +289,7 @@ These are your settings for all projects, the ones under **All my projects** in 
 | `--model <text>` | `add`, `edit` | The model |
 | `--max-tokens <number>` | `edit` | The output token budget |
 | `--reasoning-effort <effort>` | `edit` | `low`, `medium` or `high`, for OpenAI-compatible APIs |
+| `--extra-body <text>` | `edit` | More fields to send along, such as `'{"thinking": {"type": "disabled"}}'` to turn reasoning off on GLM. `''` removes them |
 | `--message-chars <number>` | `edit` | The most characters in a commit message. `0` is no limit |
 
 ```sh

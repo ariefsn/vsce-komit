@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { defaultMaxOutputTokens, defaultMessageChars } from '../core/config';
+import { defaultMaxOutputTokens, defaultMessageChars, maxOutputTokens, workspaceMessageChars } from '../core/config';
 import type { KeyStore } from '../core/keys';
 import { validateField, withField } from '../providers/fields';
 import { getActiveProfile, getProfiles, updateProfile } from '../providers/profiles';
@@ -7,7 +7,7 @@ import { type ProviderProfile, REASONING_EFFORTS, type ReasoningEffort } from '.
 import { activateProfile, changeApiKey, changeModel, deleteWithConfirm } from './provider-actions';
 import { runSetup } from './setup';
 
-type Action = 'rename' | 'apiKey' | 'baseUrl' | 'model' | 'maxTokens' | 'reasoningEffort' | 'messageChars' | 'activate' | 'delete';
+type Action = 'rename' | 'apiKey' | 'baseUrl' | 'model' | 'maxTokens' | 'reasoningEffort' | 'extraBody' | 'messageChars' | 'activate' | 'delete';
 
 interface ProfileItem extends vscode.QuickPickItem {
 	profile?: ProviderProfile;
@@ -84,11 +84,20 @@ async function manageProfile(id: string, keys: KeyStore): Promise<void> {
 				action: 'reasoningEffort',
 			});
 		}
+		if (!isCli) {
+			items.push({
+				label: '$(json) Change extra body…',
+				description: Object.keys(profile.extraBody ?? {}).join(', ') || 'not sent',
+				action: 'extraBody',
+			});
+		}
+		const here = workspaceMessageChars();
 		items.push({
 			label: '$(whole-word) Change message length…',
 			description: profile.messageChars !== undefined
 				? describeChars(profile.messageChars)
 				: `default (${describeChars(defaultMessageChars())})`,
+			detail: here === undefined ? undefined : `This workspace has its own value (${describeChars(here)}), which wins here.`,
 			action: 'messageChars',
 		});
 		if (!isActive) {
@@ -152,24 +161,29 @@ async function apply(action: Action, profile: ProviderProfile, keys: KeyStore): 
 		case 'model':
 			return changeModel(profile, keys);
 
-		case 'maxTokens': {
-			const value = await vscode.window.showInputBox({
-				title: `Max output tokens for ${profile.label}`,
-				prompt: `Raise it for reasoning models that use their budget before answering. Leave empty to use komit.maxOutputTokens (${defaultMaxOutputTokens()}).`,
-				value: String(profile.maxTokens ?? ''),
-				ignoreFocusOut: true,
-				validateInput: input => validateField('maxTokens', input),
-			});
-			if (value !== undefined) {
-				await updateProfile(withField(profile, 'maxTokens', value));
-			}
+		case 'maxTokens':
+			await askMaxTokens(profile, String(profile.maxTokens ?? ''));
 			return;
-		}
 
 		case 'reasoningEffort': {
 			const effort = await pickReasoningEffort(profile);
 			if (effort !== undefined) {
 				await updateProfile(withField(profile, 'reasoningEffort', effort ?? ''));
+			}
+			return;
+		}
+
+		case 'extraBody': {
+			const value = await vscode.window.showInputBox({
+				title: `Extra body for ${profile.label}`,
+				prompt: 'More fields to send to the API, as a JSON object. Leave empty to send none.',
+				placeHolder: '{"thinking": {"type": "disabled"}}',
+				value: profile.extraBody ? JSON.stringify(profile.extraBody) : '',
+				ignoreFocusOut: true,
+				validateInput: input => validateField('extraBody', input),
+			});
+			if (value !== undefined) {
+				await updateProfile(withField(profile, 'extraBody', value));
 			}
 			return;
 		}
@@ -190,6 +204,29 @@ async function apply(action: Action, profile: ProviderProfile, keys: KeyStore): 
 
 		case 'activate':
 			return activateProfile(profile);
+	}
+}
+
+async function askMaxTokens(profile: ProviderProfile, value: string): Promise<boolean> {
+	const typed = await vscode.window.showInputBox({
+		title: `Max output tokens for ${profile.label}`,
+		prompt: `Raise it for reasoning models that use their budget before answering. Leave empty to use komit.maxOutputTokens (${defaultMaxOutputTokens()}).`,
+		value,
+		ignoreFocusOut: true,
+		validateInput: input => validateField('maxTokens', input),
+	});
+	if (typed === undefined) {
+		return false;
+	}
+	await updateProfile(withField(profile, 'maxTokens', typed));
+	return true;
+}
+
+/** From the error of a model that ran out. Starts with a number that should do. */
+export async function editMaxTokens(profileId: unknown): Promise<void> {
+	const profile = getProfiles().find(p => p.id === profileId);
+	if (profile && await askMaxTokens(profile, String(Math.max(4096, maxOutputTokens(profile) * 4)))) {
+		vscode.window.setStatusBarMessage(`Komit: max tokens of ${profile.label} changed. Generate again to use it`, 6000);
 	}
 }
 

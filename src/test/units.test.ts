@@ -1,4 +1,5 @@
 import * as assert from 'assert';
+import { firstLimit } from '../core/config';
 import { withCodexTimeout } from '../agent/connect/codex';
 import { mergeServers } from '../agent/connect/files';
 import { launcherScript } from '../agent/launcher';
@@ -69,6 +70,22 @@ suite('provider fields', () => {
 		assert.ok(!('reasoningEffort' in withField(openai, 'reasoningEffort', '')));
 		assert.strictEqual(withField(openai, 'messageChars', '0').messageChars, 0);
 		assert.strictEqual(openai.maxTokens, 900);
+	});
+	test('keeps an extra body as an object, and drops an empty one', () => {
+		const extra = withField(openai, 'extraBody', ' {"thinking": {"type": "disabled"}} ');
+		assert.deepStrictEqual(extra.extraBody, { thinking: { type: 'disabled' } });
+		assert.ok(!('extraBody' in withField(extra, 'extraBody', '')));
+		assert.ok(!('extraBody' in withField(extra, 'extraBody', '{}')));
+		for (const bad of ['{', '[1]', '"x"', 'null', '5']) {
+			assert.ok(validateField('extraBody', bad), bad);
+		}
+	});
+	test('the message length of the workspace wins, then the provider, then the user', () => {
+		const [X, Y, user] = [300, undefined, 500];
+		assert.deepStrictEqual([firstLimit(72, X, user), firstLimit(72, Y, user)], [72, 72]);
+		assert.deepStrictEqual([firstLimit(undefined, X, user), firstLimit(undefined, Y, user)], [300, 500]);
+		assert.strictEqual(firstLimit(0, X, user), 0, 'no limit is a choice too');
+		assert.strictEqual(firstLimit(-1, 'x', 1.5), 0);
 	});
 	test('turns down bad values', () => {
 		assert.ok(validateField('maxTokens', '10'));

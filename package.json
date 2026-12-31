@@ -3,7 +3,7 @@
   "displayName": "Komit",
   "description": "Generate commit messages and PR descriptions from your changes, using any AI provider. Works from its own panel, or from any AI agent.",
   "icon": "assets/icon.png",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "ariefsn",
   "license": "MIT",
   "engines": {
@@ -405,10 +405,14 @@
                 ],
                 "description": "openai only: sent as reasoning_effort. Leave out to use the model's default. Some APIs reject it."
               },
+              "extraBody": {
+                "type": "object",
+                "description": "openai/anthropic only: more fields to send in the request, such as {\"thinking\": {\"type\": \"disabled\"}}. Cannot replace the model, messages or token budget."
+              },
               "messageChars": {
                 "type": "number",
                 "minimum": 0,
-                "description": "Most characters in the whole commit message for this provider, trailers included. 0 means no limit. Leave out to use komit.limits.messageChars."
+                "description": "Most characters in the whole commit message for this provider, trailers included. 0 means no limit. Leave out to use komit.limits.messageChars, which also wins when a workspace sets it."
               },
               "modelArgs": {
                 "type": "array",
@@ -576,7 +580,7 @@
           "minimum": 0,
           "default": 0,
           "scope": "resource",
-          "markdownDescription": "Most characters in the whole commit message, trailers from `komit.signature` included. `0` means no limit. When the model writes more, body lines are dropped from the bottom, then the subject is cut at a word. A provider's own `messageChars` overrides this."
+          "markdownDescription": "Most characters in the whole commit message, trailers from `komit.signature` included. `0` means no limit. When the model writes more, body lines are dropped from the bottom, then the subject is cut at a word. Set in a workspace, it wins over a provider's own `messageChars`; in your user settings, the provider's wins."
         },
         "komit.maxOutputTokens": {
           "type": "number",

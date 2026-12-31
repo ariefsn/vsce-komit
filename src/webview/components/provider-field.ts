@@ -12,18 +12,25 @@ const LABELS: Record<ProfileField, string> = {
 	model: 'Model',
 	maxTokens: 'Max tokens',
 	reasoningEffort: 'Reasoning effort',
+	extraBody: 'Extra body',
 	messageChars: 'Message length',
 };
 
 /** Fields that fall back to a setting when left empty. */
-const OPTIONAL: Partial<Record<ProfileField, { placeholder: (defaults: Defaults) => string; hint: string }>> = {
+const OPTIONAL: Partial<Record<ProfileField, { placeholder: (defaults: Defaults) => string; hint: string; numeric?: boolean }>> = {
 	maxTokens: {
 		placeholder: d => `Default: ${d.maxTokens}`,
 		hint: 'Raise it for reasoning models that run out before answering.',
+		numeric: true,
 	},
 	messageChars: {
 		placeholder: d => `Default: ${d.messageChars > 0 ? `${d.messageChars} characters` : 'no limit'}`,
 		hint: 'Most characters in a commit message, trailers included. 0 for no limit.',
+		numeric: true,
+	},
+	extraBody: {
+		placeholder: () => '{"thinking": {"type": "disabled"}}',
+		hint: 'More fields to send to the API, as JSON. The example turns reasoning off on GLM.',
 	},
 };
 
@@ -57,9 +64,11 @@ export function providerField(p: ProviderState, field: ProfileField, defaults: D
 			optional && value !== '' && h('button', { type: 'button', class: 'link', onclick: () => save('') }, 'Use default')),
 		h('input', {
 			id, type: 'text', value, placeholder: optional?.placeholder(defaults), 'data-draft': true,
-			inputmode: optional ? 'numeric' : undefined,
+			inputmode: optional?.numeric ? 'numeric' : undefined,
 			onchange: (e: Event) => save((e.target as HTMLInputElement).value),
 			onkeydown: (e: KeyboardEvent) => leaveOnKey(e, value),
 		}),
-		optional && h('p', { class: 'muted small' }, optional.hint));
+		optional && h('p', { class: 'muted small' }, optional.hint),
+		field === 'messageChars' && defaults.workspaceMessageChars !== undefined && h('p', { class: 'muted small' },
+			`This workspace has its own value (${defaults.workspaceMessageChars || 'no limit'}), which wins here.`));
 }

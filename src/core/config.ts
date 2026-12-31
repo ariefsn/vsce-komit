@@ -68,17 +68,25 @@ export function defaultMaxOutputTokens(scope?: vscode.Uri): number {
 	return positiveInt(config(scope).get<number>('maxOutputTokens')) ?? DEFAULT_MAX_TOKENS;
 }
 
+const isLimit = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0;
+
 /**
- * The cap on the whole commit message, signature included. The profile's own
- * value wins, and 0 there means no limit even when the workspace sets one.
- * Returns 0 for no limit.
+ * The cap on the whole commit message, signature included. What the workspace
+ * says wins, as the length is a rule of the repository. Then the profile's own
+ * value, then the user's. 0 means no limit in each of them.
  */
 export function messageChars(profile: ProviderProfile | undefined, scope?: vscode.Uri): number {
-	const own = profile?.messageChars;
-	if (typeof own === 'number' && Number.isInteger(own) && own >= 0) {
-		return own;
-	}
-	return defaultMessageChars(scope);
+	return firstLimit(workspaceMessageChars(scope), profile?.messageChars, defaultMessageChars(scope));
+}
+
+export function firstLimit(...values: unknown[]): number {
+	return values.find(isLimit) ?? 0;
+}
+
+/** The limit this workspace sets for itself, if it does. */
+export function workspaceMessageChars(scope?: vscode.Uri): number | undefined {
+	const found = config(scope).inspect<number>('limits.messageChars');
+	return [found?.workspaceFolderValue, found?.workspaceValue].find(isLimit);
 }
 
 export function defaultMessageChars(scope?: vscode.Uri): number {

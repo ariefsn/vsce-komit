@@ -17,7 +17,7 @@ import { Stopped } from './shared';
 
 const FIELDS = {
 	name: 'label', url: 'baseUrl', model: 'model',
-	'max-tokens': 'maxTokens', 'reasoning-effort': 'reasoningEffort', 'message-chars': 'messageChars',
+	'max-tokens': 'maxTokens', 'reasoning-effort': 'reasoningEffort', 'extra-body': 'extraBody', 'message-chars': 'messageChars',
 } as const satisfies Partial<Record<keyof Values, ProfileField>>;
 
 function find(name: string): ProviderProfile {
