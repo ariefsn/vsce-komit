@@ -21,7 +21,7 @@ export function commitView(state: State) {
 		return [
 			repoBar(state, syncBar(state)),
 			conflictsCard(c, busy),
-			fileGroup('staged', c.staged),
+			c.staged.total > 0 && fileGroup('staged', c.staged),
 			fileGroup('changes', c.changes),
 			...splitView(c.split, busy),
 			providerLine(state, 'commit', busy || c.split.proposing),
@@ -30,7 +30,7 @@ export function commitView(state: State) {
 	return [
 		repoBar(state, syncBar(state)),
 		conflictsCard(c, busy),
-		fileGroup('staged', c.staged),
+		c.staged.total > 0 && fileGroup('staged', c.staged),
 		fileGroup('changes', c.changes),
 		stashesCard(c, busy),
 		h('label', { for: 'message' }, 'Message'),
