@@ -38,7 +38,7 @@ export function commitView(state: State) {
 		c.generating
 			? busyLine('Generating message…', { type: 'cancel' })
 			: generateButton(c, busy || empty),
-		commitButton(c, busy, empty || c.conflicts.length > 0, Boolean(state.sync?.hasRemote)),
+		commitButton(c, busy, empty || c.conflicts.length > 0, Boolean(state.sync?.hasRemote), Boolean(state.tasks.commit.provider)),
 		providerLine(state, 'commit', busy),
 	];
 }
@@ -54,7 +54,7 @@ function generateButton(c: CommitState, disabled: boolean): HTMLElement {
 
 const NOTHING = 'There is nothing to commit, or a conflict to resolve first';
 
-function commitButton(c: CommitState, busy: boolean, empty: boolean, canPush: boolean): HTMLElement {
+function commitButton(c: CommitState, busy: boolean, empty: boolean, canPush: boolean, hasProvider: boolean): HTMLElement {
 	// Amend and undo would tear apart what git is in the middle of.
 	const waits = c.operation && `Not while a ${c.operation} is in progress`;
 	return splitButton('commit',
@@ -75,7 +75,8 @@ function commitButton(c: CommitState, busy: boolean, empty: boolean, canPush: bo
 			},
 			undefined,
 			{
-				label: 'Split Commits…', title: empty ? NOTHING : waits ?? 'Divides your changes into several commits, for you to go over first', disabled: empty || Boolean(waits),
+				label: 'Split Commits…', disabled: empty || Boolean(waits) || !hasProvider,
+				title: empty ? NOTHING : waits ?? (hasProvider ? 'Divides your changes into several commits, for you to go over first' : 'Add a provider first. It divides the changes and writes the messages'),
 				onpick: () => act({ type: 'split' }),
 			},
 			{

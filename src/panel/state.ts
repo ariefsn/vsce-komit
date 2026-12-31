@@ -75,7 +75,7 @@ function fileNames(commit: Awaited<ReturnType<typeof describeCommit>> | undefine
 	const { split } = commit ?? {};
 	return [
 		...commit ? [commit.staged.files, commit.changes.files, commit.conflicts, ...commit.stashes.list.map(s => s.files?.files ?? [])] : [],
-		...split?.plan ? [split.plan.left, ...split.plan.commits.map(c => c.files)] : [],
+		...split?.plan ? [split.plan.left.files, ...split.plan.commits.map(c => c.files)] : [],
 		graph?.open?.files ?? [],
 	].flat().map(f => f.name);
 }

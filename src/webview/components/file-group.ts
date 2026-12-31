@@ -6,7 +6,7 @@ import { act, isOpen, remember, store, toggle, type CommitState } from '../store
 type Group = CommitState['staged'];
 type File = Group['files'][number];
 
-const DRAWINGS = {
+export const DRAWINGS = {
 	list: 'M2 4h12M2 8h12M2 12h12',
 	tree: 'M2 3h7M5 8h9M5 13h9M2.5 3v10H5M2.5 8H5',
 	collapse: 'M4 2l4 4 4-4M4 14l4-4 4 4',

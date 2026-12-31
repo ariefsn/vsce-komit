@@ -74,7 +74,7 @@ The card at the top is for the branch and its remote:
 Below the changed files:
 
 - **Discard** (the curved arrow on a file, a folder or all of **Changes**) asks first. New files go to the Trash, and changes to the others can be undone from the notification. Staged changes stay.
-- **Split Commits…**, in the menu next to **Commit**, divides your changes into several commits. Each gets a card: edit its message, move files to another commit, change the order, then commit one or all. Files that were not shown to the provider, such as `.env` and lock files, are listed apart and stay uncommitted until you move them.
+- **Split Commits…**, in the menu next to **Commit**, divides your changes into several commits. Each gets a card: edit its message, move files to another commit, change the order, then commit one or all. Cards fold to their title, and the files show as a list or a tree. Files that were not shown to the provider, such as `.env` and lock files, are listed apart and stay uncommitted until you move them.
 - **Stashes** puts changes away under a name, which Komit can suggest: tracked files, new ones too, or only what is staged. Start with **Stash…** in the **⋯** menu; the card itself is only there while you have stashes. Click a stash to see its files, then apply, pop or drop it. A stash that does not fit is always kept, and a dropped one can be undone.
 - **Conflicts** shows up while a merge, rebase, cherry-pick or revert waits for you. Click a file to resolve it, tick it off, then **Continue**, or **Abort** to go back.
 

@@ -18,6 +18,7 @@ interface Saved {
 	tab?: string;
 	expanded?: string | null;
 	collapsed?: string[];
+	splitTree?: boolean;
 }
 
 declare function acquireVsCodeApi(): Host;
@@ -34,6 +35,10 @@ export const store = {
 	expanded: saved.expanded ?? null,
 	/** Collapsed cards and folders. Everything not in here is open. */
 	collapsed: new Set(saved.collapsed ?? []),
+	/** How the files of a split show. On its own, as its commits are mostly small and spread over many folders. */
+	splitTree: saved.splitTree ?? false,
+	/** Which commits of a split are open, by their id. The others have not been drawn yet. */
+	splitOpen: new Map<number, boolean>(),
 	state: undefined as State | undefined,
 	/**
 	 * Text is sent with a number. State that has not seen the latest number yet
@@ -64,7 +69,7 @@ export const store = {
 };
 
 export function remember(): void {
-	host.setState({ tab: store.tab, expanded: store.expanded, collapsed: [...store.collapsed] });
+	host.setState({ tab: store.tab, expanded: store.expanded, collapsed: [...store.collapsed], splitTree: store.splitTree });
 }
 
 export const isOpen = (key: string) => !store.collapsed.has(key);
