@@ -80,7 +80,7 @@ Below the changed files:
 
 Changed files are grouped by folder, with the icons of your editor's file icon theme. The icon next to **Staged** and **Changes** switches between that tree and a flat list, for the files in a stash or a commit too, and so does `komit.panel.fileView`. The arrows beside it collapse or expand every folder at once.
 
-![Changes divided into two commits](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/panel-split.png)
+![Changes divided into three commits](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/panel-split.png)
 
 The **Graph** tab shows the history:
 
@@ -90,7 +90,7 @@ The **Graph** tab shows the history:
 - Search by message, author or SHA. This goes through the whole history, on all branches or just yours.
 - Pushing and deleting tags always asks first. A tag that the remote has for something else is never replaced, and Komit tells you when pushing one may start a release.
 
-![The Graph tab with tags and one commit open](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/panel-graph.png)
+![The Graph tab with the search and one commit open](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/panel-graph.png)
 
 With several repositories open, a picker at the top says which one you are working on and how many changes each has.
 
