@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { newCommit, type SplitPlan } from '../generate/split';
 import type { GitAPI, GitRepository } from '../git/api';
 import { commitFromPlan, proposeSplit } from '../ui/split';
+import { buildTree } from './tree';
 
 /** The commits proposed for each repository, while the user goes over them. */
 export class SplitStore {
@@ -20,12 +21,16 @@ export class SplitStore {
 			const cut = path.lastIndexOf('/');
 			return { path, name: path.slice(cut + 1), folder: path.slice(0, Math.max(cut, 0)), letter: letters.get(path) ?? 'M' };
 		};
+		const describeAll = (paths: string[]) => {
+			const files = paths.map(describe);
+			return { files, tree: buildTree(files) };
+		};
 		return {
 			proposing: this.running.has(key),
 			making: this.making.get(key),
 			plan: plan && {
-				commits: plan.commits.map(({ id, message, files }) => ({ id, message, files: files.map(describe) })),
-				left: plan.left.map(describe),
+				commits: plan.commits.map(({ id, message, files }) => ({ id, message, ...describeAll(files) })),
+				left: describeAll(plan.left),
 			},
 		};
 	}

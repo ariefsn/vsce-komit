@@ -9,6 +9,7 @@ import { joinPr, splitPr, writePrDescription } from '../../generate/pr';
 import type { GitRepository } from '../../git/api';
 import { createProvider } from '../../providers/create';
 import { profileFor } from '../../providers/profiles';
+import { about } from '../../ui/announce';
 import { confirmPr } from '../../ui/confirm';
 import { acknowledgeDestination } from '../../ui/privacy';
 import type { RepoHandlers, Session } from '../session';
@@ -86,14 +87,14 @@ async function createPr(session: Session, repo: GitRepository): Promise<void> {
 		});
 		if (plan.existing) {
 			draft.url = plan.existing;
-			vscode.window.showInformationMessage(`Komit: this branch already has an open ${plan.forge.noun}.`);
+			vscode.window.showInformationMessage(about(session.api!, repo, `this branch already has an open ${plan.forge.noun}.`));
 			return;
 		}
 		if (!await confirmPr(plan, false)) {
 			return;
 		}
 		draft.url = await createOnForge(session.api!, repo, plan);
-		vscode.window.showInformationMessage(`Komit: ${plan.forge.noun} created.`, 'Open in Browser').then(choice => {
+		vscode.window.showInformationMessage(about(session.api!, repo, `${plan.forge.noun} created.`), 'Open in Browser').then(choice => {
 			if (choice && draft.url) {
 				vscode.env.openExternal(vscode.Uri.parse(draft.url));
 			}

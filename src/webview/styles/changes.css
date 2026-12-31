@@ -6,6 +6,8 @@
 .stash-list li { padding: 0 10px; gap: 4px; }
 .stash-list li:hover { background: var(--vscode-list-hoverBackground); }
 .stash-form { padding: 8px 10px; border-top: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent)); }
+.split-heading { margin-top: 4px; gap: 4px; }
+.split-subject { padding: 0 10px 8px 34px; background: var(--vscode-sideBarSectionHeader-background, transparent); }
 .split-message { padding: 8px 10px; }
 .split-message textarea { display: block; }
 .split-note { padding: 0 10px 8px; }

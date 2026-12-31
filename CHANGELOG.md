@@ -1,5 +1,19 @@
 # Change Log
 
+## [1.1.0]
+
+- **Search the history** in the Graph tab by message, author or SHA. It looks through every commit, not only the ones that are loaded
+- **Only the history scrolls** in the Graph tab, so its title, search and branch choice stay in sight. Older commits load by themselves as you get near the end
+- **An open commit is easier to read**: its title shows once and in full, and the message, details and files are in a card. The files are a tree or a flat list, like in the Commit tab. A long message is cut off after a few lines, with **Show more**
+- **File icons** in every list of files, from the icon theme of your editor. They change along with it. The letter for what happened to a file is now at the end of its row, as in Source Control
+- **A notification when a commit or push worked**, so you can go on elsewhere in the meantime. After a push it has a button to create the PR or MR. With several repositories open, it says which one it is about, and so do errors
+- **The number of changed files** on the Komit icon
+- **Split Commits** is easier to go over: each commit folds to its title and number of files, and the files can show as a tree. It is turned off as long as there is no provider. After the last commit you can push right from the notification
+- **Staged** only shows when something is staged, as in Source Control
+- **Raise Max Tokens** in the error of a model that ran out of tokens, with a number that should do already filled in
+- **Extra body** for a provider sends more fields to its API, such as the one that turns reasoning off. Set it in the Providers tab or with `komit provider edit --extra-body`
+- Changed: `komit.limits.messageChars` in a **workspace** now wins over the message length of the provider, so each repository can have its own. In your user settings, the provider's still wins
+
 ## [1.0.0]
 
 - Add the **Komit panel**, a tab in the right-hand side bar next to Claude Code and Codex. Stage files, generate, edit and commit without leaving it, and reach every other Komit feature from its PR, Graph, Providers and Settings tabs. It needs VS Code 1.106; older versions show it in the activity bar

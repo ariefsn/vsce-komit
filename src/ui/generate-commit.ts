@@ -4,11 +4,12 @@ import { KomitError } from '../core/errors';
 import { keys } from '../core/keys';
 import { commitTask, linkTokens, tasks } from '../core/tasks';
 import { writeMessage } from '../generate/commit';
-import { type GitRepository, requireGitAPI } from '../git/api';
+import { type GitAPI, type GitRepository, requireGitAPI } from '../git/api';
 import { repoLabel, resolveRepository } from '../git/repositories';
 import { hasStagedChanges, unstagedChanges } from '../git/staging';
 import { createProvider } from '../providers/create';
 import { profileFor } from '../providers/profiles';
+import { naming } from './announce';
 import { acknowledgeDestination } from './privacy';
 import { runSetup } from './setup';
 
@@ -32,7 +33,10 @@ export async function generate(
 	if (!repo) {
 		throw new KomitError('No Git repository is open.');
 	}
+	await naming(api, repo, () => generateFor(context, api, repo, regenerate));
+}
 
+async function generateFor(context: vscode.ExtensionContext, api: GitAPI, repo: GitRepository, regenerate: boolean): Promise<void> {
 	const key = commitTask(repo.rootUri);
 	if (tasks.has(key)) {
 		return;

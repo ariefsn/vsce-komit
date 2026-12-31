@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { providerTimeoutMs } from '../core/config';
-import { KomitError, showError } from '../core/errors';
+import { KomitError } from '../core/errors';
 import { keys } from '../core/keys';
 import { suggestBranchName } from '../generate/branch-name';
 import type { GitAPI, GitRepository } from '../git/api';
@@ -8,6 +8,7 @@ import { popStash, saveStash } from '../git/stash';
 import { createBranch, SwitchBlocked, switchableBranches, switchBranch } from '../git/switch';
 import { createProvider } from '../providers/create';
 import { profileFor } from '../providers/profiles';
+import { about, showErrorOf } from './announce';
 import { exclusively } from './busy';
 import { acknowledgeDestination } from './privacy';
 
@@ -51,11 +52,11 @@ async function stashAndSwitch(api: GitAPI, repo: GitRepository, branch: string, 
 	}
 	const restore = 'Restore Here';
 	// Not awaited: the switch is done, whatever happens to this notification.
-	vscode.window.showInformationMessage(`Komit: switched to ${branch}. Your changes are in a stash.`, restore).then(async choice => {
+	vscode.window.showInformationMessage(about(api, repo, `switched to ${branch}. Your changes are in a stash.`), restore).then(async choice => {
 		if (choice === restore) {
 			await exclusively(repo, 'switch', () => popStash(api.git.path, cwd, id).finally(() => repo.status()));
 		}
-	}).then(undefined, showError);
+	}).then(undefined, showErrorOf(api, repo));
 }
 
 export function startBranch(api: GitAPI, repo: GitRepository, name: string): Promise<void> {

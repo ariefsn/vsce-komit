@@ -5,11 +5,12 @@ import { keys } from '../core/keys';
 import { linkTokens, prTask, tasks } from '../core/tasks';
 import { baseChoices } from '../generate/base-branch';
 import { writePrDescription } from '../generate/pr';
-import { getGitAPI } from '../git/api';
+import { getGitAPI, type GitAPI, type GitRepository } from '../git/api';
 import { type BasePreselection, listBranches } from '../git/branches';
 import { repoLabel } from '../git/repositories';
 import { createProvider } from '../providers/create';
 import { profileFor } from '../providers/profiles';
+import { naming } from './announce';
 import { pickRepository } from './pick-repository';
 import { acknowledgeDestination } from './privacy';
 import { runSetup } from './setup';
@@ -29,7 +30,10 @@ export async function generatePr(context: vscode.ExtensionContext, rootUri: vsco
 	if (!repo) {
 		return;
 	}
+	await naming(api, repo, () => generateFor(context, api, repo));
+}
 
+async function generateFor(context: vscode.ExtensionContext, api: GitAPI, repo: GitRepository): Promise<void> {
 	const cwd = repo.rootUri.fsPath;
 	const name = repoLabel(api, repo);
 	const prefix = name ? `[${name}] ` : '';

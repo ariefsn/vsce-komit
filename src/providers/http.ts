@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { KomitError, SELECT_MODEL, SELECT_PROVIDER } from '../core/errors';
+import { type ErrorAction, KomitError, SELECT_MODEL, SELECT_PROVIDER } from '../core/errors';
 import type { Provider, ProviderProfile } from './types';
 
 export const DEFAULT_MAX_TOKENS = 512;
@@ -48,6 +48,13 @@ export abstract class HttpProvider implements Provider {
 			throw new KomitError(`Pick a model for ${this.profile.label} first.`, [SELECT_MODEL]);
 		}
 		return this.profile.model;
+	}
+
+	/** Goes in before the fields Komit sets, which therefore always win. */
+	protected get extraBody(): Record<string, unknown> {
+		const extra: unknown = this.profile.extraBody;
+		// By hand in settings.json it can be anything.
+		return typeof extra === 'object' && extra !== null && !Array.isArray(extra) ? extra as Record<string, unknown> : {};
 	}
 
 	abstract generate(instruction: string, token: vscode.CancellationToken): Promise<string>;
@@ -115,6 +122,8 @@ export abstract class HttpProvider implements Provider {
 			`Model: ${this.profile.model ?? '(not set)'}`,
 			`Max tokens: ${this.maxTokens}`,
 			...(this.profile.reasoningEffort ? [`Reasoning effort: ${this.profile.reasoningEffort}`] : []),
+			// Only the names, as a value can be private.
+			...(Object.keys(this.extraBody).length ? [`Extra body: ${Object.keys(this.extraBody).join(', ')}`] : []),
 			status === undefined ? 'Status: (no response)' : `Status: ${status}`,
 			'',
 			pretty || '(empty body)',
@@ -144,7 +153,10 @@ export abstract class HttpProvider implements Provider {
 				const effortHint = this.profile.reasoningEffort
 					? ` If this API does not accept reasoning_effort, clear Reasoning effort for "${this.profile.label}" in Manage Providers.`
 					: '';
-				return new KomitError(`${this.destination} returned ${status}. ${detail}${effortHint}`, [], details);
+				const extraHint = Object.keys(this.extraBody).length
+					? ` Extra body of "${this.profile.label}" is sent along, which this API may not accept.`
+					: '';
+				return new KomitError(`${this.destination} returned ${status}. ${detail}${effortHint}${extraHint}`, [], details);
 			}
 		}
 	}
@@ -156,13 +168,17 @@ export abstract class HttpProvider implements Provider {
 			: '';
 	}
 
+	private get raiseMaxTokens(): ErrorAction {
+		return { title: 'Raise Max Tokens', command: 'komit.editMaxTokens', args: [this.profile.id] };
+	}
+
 	/** An empty answer, explained when the model ran out of tokens first. */
 	protected emptyResponse(ranOutOfTokens: boolean, details: string): KomitError {
 		return new KomitError(
 			ranOutOfTokens
 				? `${this.destination} used all ${this.maxTokens} output tokens before writing an answer (the model may be spending them on reasoning). Raise max tokens for "${this.profile.label}" in Manage Providers, or komit.maxOutputTokens${this.lowerEffortHint}.`
 				: `${this.destination} returned an empty response.`,
-			[],
+			ranOutOfTokens ? [this.raiseMaxTokens] : [],
 			details,
 		);
 	}

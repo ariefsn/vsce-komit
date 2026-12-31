@@ -3,9 +3,9 @@ import * as vscode from 'vscode';
 import { KomitError } from '../core/errors';
 import type { GitAPI, GitRepository } from '../git/api';
 import { abortOperation, continueOperation, currentOperation, deletedBy, hasConflictMarkers, resolveConflict } from '../git/operation';
+import { said } from './announce';
 import { exclusively } from './busy';
 
-const said = (text: string) => { vscode.window.setStatusBarMessage(`Komit: ${text}`, 5000); };
 
 /** Only files that git lists as conflicted, never a path taken as given. */
 function conflict(repo: GitRepository, path: string): vscode.Uri {
@@ -70,7 +70,7 @@ export function continueCurrent(api: GitAPI, repo: GitRepository): Promise<void>
 		if (operation === 'merge' && repo.inputBox.value === message) {
 			repo.inputBox.value = '';
 		}
-		said(`${operation} finished`);
+		said(api, repo, `${operation} finished`);
 	});
 }
 
@@ -89,7 +89,7 @@ export function abortCurrent(api: GitAPI, repo: GitRepository): Promise<void> {
 		);
 		if (picked === accept) {
 			await abortOperation(api.git.path, cwd, operation).finally(() => repo.status());
-			said(`${operation} aborted`);
+			said(api, repo, `${operation} aborted`);
 		}
 	});
 }

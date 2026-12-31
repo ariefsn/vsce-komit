@@ -1,5 +1,6 @@
 import { button, h } from '../dom';
 import { act, type CommitState } from '../store';
+import { fileIcon, statusLetter } from './file-icon';
 
 const NAMES = { merge: 'Merge', rebase: 'Rebase', 'cherry-pick': 'Cherry-pick', revert: 'Revert' };
 
@@ -18,10 +19,11 @@ export function conflictsCard({ conflicts, operation }: CommitState, busy: boole
 				h('button', {
 					type: 'button', class: 'file grow', id: `conflict|${f.path}`, title: `Resolve ${f.folder ? `${f.folder}/` : ''}${f.name}`,
 					onclick: () => act({ type: 'openConflict', path: f.path }),
-				}, h('span', { class: 'letter s-D', 'aria-label': 'Conflict' }, '!'), h('span', { class: 'name' }, f.name), h('span', { class: 'folder' }, f.folder)),
+				}, fileIcon(f.name), h('span', { class: 'name' }, f.name), h('span', { class: 'folder' }, f.folder)),
 				button('✓', { type: 'resolveConflict', path: f.path }, {
 					class: 'icon', disabled: busy, title: 'Mark as resolved', 'aria-label': `Mark ${f.name} as resolved`,
-				}))))
+				}),
+				statusLetter('!', 'Conflict'))))
 			: h('p', { class: 'muted none' }, `All conflicts are resolved. Continue to finish the ${operation}.`),
 		operation && h('div', { class: 'row actions' },
 			button('Continue', { type: 'continueOperation' }, {

@@ -1,11 +1,12 @@
 import type { FolderNode, Tree } from '../../panel/tree';
 import { button, chevron, h, iconButton } from '../dom';
+import { fileIcon, statusLetter } from './file-icon';
 import { act, isOpen, remember, store, toggle, type CommitState } from '../store';
 
 type Group = CommitState['staged'];
 type File = Group['files'][number];
 
-const DRAWINGS = {
+export const DRAWINGS = {
 	list: 'M2 4h12M2 8h12M2 12h12',
 	tree: 'M2 3h7M5 8h9M5 13h9M2.5 3v10H5M2.5 8H5',
 	collapse: 'M4 2l4 4 4-4M4 14l4-4 4 4',
@@ -31,7 +32,7 @@ export function fileGroup(group: 'staged' | 'changes', { files, tree, total }: G
 			!staged && total > 0 && iconButton('Discard all…', DRAWINGS.discard, () => act({ type: 'discard' }), { id: 'discard-all' }),
 			total > 0 && button(`${rows.verb} all`, { type: rows.type }, { class: 'link' })),
 		open && (total === 0
-			? h('p', { class: 'muted none' }, staged ? 'Nothing staged' : 'No other changes')
+			? h('p', { class: 'muted none' }, store.state?.commit?.staged.total ? 'No other changes' : 'No changes')
 			: h('ul', { 'data-scroll': group },
 				tree ? rows.tree(tree, 0) : files.map(f => rows.file(f, 0)),
 				total > files.length && h('li', { class: 'muted none' }, `and ${total - files.length} more in Source Control`))));
@@ -60,7 +61,7 @@ class Rows {
 				title: `${f.folder ? `${f.folder}/` : ''}${f.name} (${f.status})`,
 				onclick: () => act({ type: 'open', path: f.path, staged: this.staged }),
 			},
-				h('span', { class: `letter s-${f.letter}`, 'aria-label': f.status }, f.letter),
+				fileIcon(f.name),
 				h('span', { class: f.letter === 'D' ? 'name gone' : 'name' }, f.name),
 				!this.inTree && h('span', { class: 'folder' }, f.folder)),
 			// A deleted file has nothing left to open.
@@ -68,7 +69,8 @@ class Rows {
 				'aria-label': `Open file ${f.name}`,
 			}),
 			this.discard(f.name, { path: f.path }),
-			this.move(f.name, { path: f.path }));
+			this.move(f.name, { path: f.path }),
+			statusLetter(f.letter, f.status));
 	}
 
 	private folder(folder: FolderNode<File>, depth: number): HTMLElement[] {
@@ -82,7 +84,8 @@ class Rows {
 					chevron(open), h('span', { class: 'name' }, folder.name),
 					!open && h('span', { class: 'muted small' }, String(folder.count))),
 				this.discard(`folder ${folder.path}`, { folder: folder.path }),
-				this.move(`folder ${folder.path}`, { folder: folder.path })),
+				this.move(`folder ${folder.path}`, { folder: folder.path }),
+				statusLetter()),
 			...(open ? this.tree(folder, depth + 1) : []),
 		];
 	}
@@ -108,7 +111,7 @@ export function viewButton(group: string): HTMLElement {
 }
 
 /** One button for both: it collapses while anything is open, and expands once nothing is. */
-function foldButton(group: string, base: string, tree: Tree<File>): HTMLElement {
+export function foldButton<T>(group: string, base: string, tree: Tree<T>): HTMLElement {
 	const keys = folderPaths(tree).map(path => base + path);
 	// With the top level closed nothing shows as open, whatever is inside.
 	const anyOpen = tree.folders.some(f => isOpen(base + f.path));
@@ -119,6 +122,6 @@ function foldButton(group: string, base: string, tree: Tree<File>): HTMLElement 
 	}, { id: `fold-${group}` });
 }
 
-function folderPaths(node: Tree<File>): string[] {
+function folderPaths<T>(node: Tree<T>): string[] {
 	return node.folders.flatMap(f => [f.path, ...folderPaths(f)]);
 }

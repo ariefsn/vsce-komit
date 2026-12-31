@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { maxOutputTokens, providerTimeoutMs } from '../core/config';
-import { KomitError, output, showError } from '../core/errors';
+import { KomitError, output } from '../core/errors';
 import { keys } from '../core/keys';
 import { type SplitCommit, type SplitPlan, writeSplit } from '../generate/split';
 import type { GitAPI, GitRepository } from '../git/api';
@@ -9,8 +9,13 @@ import { commitFiles, readSplitSource } from '../git/split';
 import { createProvider } from '../providers/create';
 import { profileFor } from '../providers/profiles';
 import type { Provider, ProviderProfile } from '../providers/types';
+import { about, announce, showErrorOf } from './announce';
 import { exclusively } from './busy';
 import { acknowledgeDestination } from './privacy';
+import { pushBranch } from './sync';
+
+/** Longer titles would push the rest of a notification out of sight. */
+const MAX_SUBJECT = 60;
 
 /** Several messages in one answer do not fit in what is enough for a single one. */
 const MIN_TOKENS = 4096;
@@ -85,33 +90,56 @@ export async function commitSplit(
 }
 
 /** For the panel: reports in notifications, and offers to go on without a hook that says no. */
-export function commitFromPlan(
+export async function commitFromPlan(
 	api: GitAPI, repo: GitRepository, plan: SplitPlan, only: number | undefined, onProgress: (commit?: SplitCommit) => void, noHooks = false,
 ): Promise<void> {
-	return exclusively(repo, 'commit', async () => {
+	let made: MadeCommit[] = [];
+	await exclusively(repo, 'commit', async () => {
 		const commits = only === undefined ? plan.commits : plan.commits.filter(c => c.id === only);
 		if (!commits.length) {
 			throw new KomitError('There is no commit left to make.');
 		}
 		try {
-			const made = await commitSplit(api, repo, plan, commits, { noHooks, onProgress });
-			vscode.window.setStatusBarMessage(`Komit: made ${made.length} commit${made.length === 1 ? '' : 's'}`, 5000);
+			made = await commitSplit(api, repo, plan, commits, { noHooks, onProgress });
 		} catch (error) {
 			if (!(error instanceof SplitStopped && error.reason instanceof HookFailure)) {
 				throw error;
 			}
 			// Not awaited: it stays up until the user reacts, and the panel must not wait for that.
-			offerWithoutHooks(error, () => commitFromPlan(api, repo, plan, only, onProgress, true), only === undefined && plan.commits.length > 1).catch(showError);
+			offerWithoutHooks(api, repo, error, () => commitFromPlan(api, repo, plan, only, onProgress, true), only === undefined && plan.commits.length > 1).catch(showErrorOf(api, repo));
 		} finally {
 			onProgress();
 		}
 	});
+	// Only now, as its button cannot do anything while the repository is still busy.
+	if (made.length) {
+		announceMade(api, repo, made, !plan.commits.length);
+	}
 }
 
-async function offerWithoutHooks(failure: SplitStopped, again: () => Promise<void>, several: boolean): Promise<void> {
+/** Names the commit when there is one. Offers to push once the last commit of the plan is there. */
+function announceMade(api: GitAPI, repo: GitRepository, made: MadeCommit[], done: boolean): void {
+	const branch = repo.state.HEAD?.name;
+	const subject = made[0]?.message.split('\n')[0] ?? '';
+	const what = made.length === 1 ? `committed "${subject.length > MAX_SUBJECT ? `${subject.slice(0, MAX_SUBJECT).trimEnd()}…` : subject}"` : `made ${made.length} commits`;
+	const text = `${what}${branch ? made.length === 1 ? ` to ${branch}` : ` on ${branch}` : ''}`;
+	if (!done || !branch || !repo.state.remotes?.length) {
+		announce(api, repo, text);
+		return;
+	}
+	vscode.window.showInformationMessage(about(api, repo, text), 'Push').then(async picked => {
+		if (picked) {
+			await pushBranch(api, repo);
+		}
+	}).then(undefined, showErrorOf(api, repo));
+}
+
+async function offerWithoutHooks(
+	api: GitAPI, repo: GitRepository, failure: SplitStopped, again: () => Promise<void>, several: boolean,
+): Promise<void> {
 	const [skip, details] = [several ? 'Commit All (No Hooks)' : 'Commit (No Hooks)', 'Show Details'];
 	output().error(failure.details ?? failure.message);
-	const picked = await vscode.window.showErrorMessage(`Komit: a hook stopped the commit. ${failure.message}`, skip, ...(failure.details ? [details] : []));
+	const picked = await vscode.window.showErrorMessage(about(api, repo, `a hook stopped the commit. ${failure.message}`), skip, ...(failure.details ? [details] : []));
 	if (picked === details) {
 		output().show(true);
 	} else if (picked === skip) {

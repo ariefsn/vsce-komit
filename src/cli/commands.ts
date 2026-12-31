@@ -57,6 +57,7 @@ export const OPTIONS = {
 	model: { value: 'text', about: 'Model it uses' },
 	'max-tokens': { value: 'number', about: 'Output token budget' },
 	'reasoning-effort': { value: 'effort', choices: ['low', 'medium', 'high'], about: 'How much a reasoning model thinks' },
+	'extra-body': { value: 'text', about: 'More fields to send to the API, as a JSON object' },
 	'message-chars': { value: 'number', about: 'Most characters in a commit message, 0 for no limit' },
 	for: { value: 'task', choices: ['commit', 'pr'], about: 'Only for commit messages, or only for pull requests' },
 	remove: { about: 'Remove the stored key' },
@@ -234,7 +235,7 @@ export const COMMANDS: Record<string, Command> = {
 	},
 	'provider edit': {
 		about: 'Change a provider',
-		options: ['name', 'url', 'model', 'max-tokens', 'reasoning-effort', 'message-chars'],
+		options: ['name', 'url', 'model', 'max-tokens', 'reasoning-effort', 'extra-body', 'message-chars'],
 		args: [{ kind: 'provider' }],
 		more: 'An empty value goes back to the default.',
 		examples: ['komit provider edit openai --model gpt-5-mini', 'komit provider edit openai --max-tokens ""'],

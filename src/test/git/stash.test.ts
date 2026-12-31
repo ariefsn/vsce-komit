@@ -104,6 +104,7 @@ suite('stashes', function () {
 		undo();
 		await until(() => t.git('stash', 'list').split('\n').length === 3, 'the second undo');
 		assert.deepStrictEqual(await list(), before.map((s, i) => ({ ...s, id: before[i].id })));
+		await until(() => workOf(t.repo) === undefined, 'finishing the second undo');
 		await pop(t.api, t.repo, before[2].id);
 		assert.ok(existsSync(join(t.cwd, 'new.txt')) && read('new.txt') === 'one\n');
 	});

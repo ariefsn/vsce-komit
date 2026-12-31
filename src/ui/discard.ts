@@ -1,9 +1,10 @@
 import { relative, sep } from 'node:path';
 import * as vscode from 'vscode';
-import { KomitError, output, showError } from '../core/errors';
+import { KomitError, output } from '../core/errors';
 import { type GitAPI, type GitChange, type GitRepository, GitStatus } from '../git/api';
 import { backUpFiles, discardFiles, forgetFiles, restoreFiles } from '../git/discard';
 import { unstagedChanges } from '../git/staging';
+import { about, showErrorOf } from './announce';
 import { exclusively } from './busy';
 
 const files = (n: number) => `${n} file${n === 1 ? '' : 's'}`;
@@ -99,12 +100,12 @@ async function trash({ uri }: GitChange): Promise<void> {
 
 function offerUndo(api: GitAPI, repo: GitRepository, backup: string, paths: string[]): void {
 	const undo = 'Undo';
-	vscode.window.showInformationMessage(`Komit: discarded the changes in ${paths.length === 1 ? paths[0] : files(paths.length)}.`, undo).then(async picked => {
+	vscode.window.showInformationMessage(about(api, repo, `discarded the changes in ${paths.length === 1 ? paths[0] : files(paths.length)}.`), undo).then(async picked => {
 		if (picked === undo) {
 			await exclusively(repo, 'discard', () =>
 				restoreFiles(api.git.path, repo.rootUri.fsPath, backup, paths).finally(() => repo.status()));
 		}
-	}).then(undefined, showError);
+	}).then(undefined, showErrorOf(api, repo));
 }
 
 function pathIn(repo: GitRepository, { uri }: GitChange): string {

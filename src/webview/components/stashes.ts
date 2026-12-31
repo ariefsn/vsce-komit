@@ -1,10 +1,11 @@
 import type { StashWhat } from '../../git/stash';
 import { ago } from '../ago';
 import { button, chevron, h, iconButton } from '../dom';
-import type { Tree } from '../../panel/tree';
-import { act, closedByDefault, isOpen, isOpened, store, toggle, type CommitState } from '../store';
+import { act, closedByDefault, isOpened, store, toggle, type CommitState } from '../store';
 import { busyLine } from './common';
+import { fileIcon, statusLetter } from './file-icon';
 import { indent, viewButton } from './file-group';
+import { fileTree } from './file-tree';
 import { menuButton, splitButton } from './menu';
 
 type Stashes = CommitState['stashes'];
@@ -136,22 +137,9 @@ function contents({ id, files: found }: Stash, key: string): HTMLElement[] {
 	const file = (f: File, depth: number) => h('li', { class: `row ${indent(depth)}` }, h('button', {
 		type: 'button', class: 'file grow', id: `${key}|file|${f.path}`, title: f.path,
 		onclick: () => act({ type: 'openStashFile', id, path: f.path }),
-	}, h('span', { class: `letter s-${f.letter}` }, f.letter), h('span', { class: 'name' }, f.name), !tree && h('span', { class: 'folder' }, f.folder)));
-	const branch = (node: Tree<File>, depth: number): HTMLElement[] => [
-		...node.folders.flatMap(folder => {
-			const at = `${key}|${folder.path}`;
-			const open = isOpen(at);
-			return [
-				h('li', { class: `row ${indent(depth)}` }, h('button', {
-					type: 'button', class: 'file grow', id: at, title: folder.path, 'aria-expanded': String(open), onclick: () => toggle(at),
-				}, chevron(open), h('span', { class: 'name' }, folder.name), !open && h('span', { class: 'muted small' }, String(folder.count)))),
-				...(open ? branch(folder, depth + 1) : []),
-			];
-		}),
-		...node.files.map(f => file(f, depth)),
-	];
+	}, fileIcon(f.name), h('span', { class: 'name' }, f.name), !tree && h('span', { class: 'folder' }, f.folder)), statusLetter(f.letter));
 	return [
-		...(tree ? branch(tree, 1) : files.map(f => file(f, 1))),
+		...(tree ? fileTree(tree, `${key}|`, 1, file) : files.map(f => file(f, 1))),
 		...(total > files.length ? [h('li', { class: 'row muted d1' }, `and ${total - files.length} more`)] : []),
 	];
 }

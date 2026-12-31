@@ -17,7 +17,7 @@ import { connectAgents } from './ui/connect-agents';
 import { generate } from './ui/generate-commit';
 import { generatePr } from './ui/generate-pr';
 import { installCommand } from './ui/install-command';
-import { manageProviders } from './ui/manage';
+import { editMaxTokens, manageProviders } from './ui/manage';
 import { editPrompt } from './ui/prompt-editor';
 import { selectModel, selectProvider } from './ui/select';
 import { editSignature } from './ui/signature-editor';
@@ -52,7 +52,7 @@ export async function activate(context: vscode.ExtensionContext) {
 		vscode.commands.registerCommand('komit.pull', (arg?: { rootUri?: vscode.Uri }) =>
 			runOnRepository(arg?.rootUri, pullBranch).catch(showError)),
 		vscode.commands.registerCommand('komit.fetch', (arg?: { rootUri?: vscode.Uri }) =>
-			runOnRepository(arg?.rootUri, (_api, repo) => fetchBranches(repo)).catch(showError)),
+			runOnRepository(arg?.rootUri, fetchBranches).catch(showError)),
 		vscode.commands.registerCommand('komit.switchBranch', (arg?: { rootUri?: vscode.Uri }) =>
 			runOnRepository(arg?.rootUri, pickBranch).catch(showError)),
 		vscode.commands.registerCommand('komit.stash', (arg?: { rootUri?: vscode.Uri }) =>
@@ -74,6 +74,7 @@ export async function activate(context: vscode.ExtensionContext) {
 		vscode.commands.registerCommand('komit.selectModel', () => selectModel().catch(showError)),
 		vscode.commands.registerCommand('komit.manageProviders', () =>
 			manageProviders(keys()).catch(showError)),
+		vscode.commands.registerCommand('komit.editMaxTokens', (id?: unknown) => editMaxTokens(id).catch(showError)),
 		vscode.commands.registerCommand('komit.openSettings', () =>
 			vscode.commands.executeCommand('workbench.action.openSettings', '@ext:ariefsn.komit')),
 		vscode.commands.registerCommand('komit.editPrompt', () =>
@@ -99,6 +100,10 @@ export async function activate(context: vscode.ExtensionContext) {
 	context.subscriptions.push(
 		panel,
 		vscode.commands.registerCommand('komit.refreshPanel', () => panel.refresh().catch(showError)),
+		vscode.commands.registerCommand('komit.showPr', async (root?: unknown) => {
+			panel.showPr(root);
+			await vscode.commands.executeCommand('komit.openPanel');
+		}),
 		vscode.window.registerWebviewViewProvider(PANEL_VIEW, panel),
 		vscode.window.registerWebviewViewProvider(PANEL_VIEW_SECONDARY, panel),
 	);

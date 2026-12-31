@@ -1,7 +1,7 @@
 import { basename } from 'node:path';
 import * as vscode from 'vscode';
 import { providerTimeoutMs } from '../core/config';
-import { KomitError, showError } from '../core/errors';
+import { KomitError } from '../core/errors';
 import { keys } from '../core/keys';
 import { suggestStashName } from '../generate/stash-name';
 import type { GitAPI, GitRepository } from '../git/api';
@@ -11,10 +11,10 @@ import {
 } from '../git/stash';
 import { createProvider } from '../providers/create';
 import { profileFor } from '../providers/profiles';
+import { about, said, showErrorOf } from './announce';
 import { exclusively } from './busy';
 import { acknowledgeDestination } from './privacy';
 
-const said = (text: string) => { vscode.window.setStatusBarMessage(`Komit: ${text}`, 5000); };
 
 function change(repo: GitRepository, work: (cwd: string) => Promise<void>): Promise<void> {
 	return exclusively(repo, 'stash', () => work(repo.rootUri.fsPath).finally(() => repo.status()));
@@ -27,7 +27,7 @@ export function stash(api: GitAPI, repo: GitRepository, what: StashWhat, name = 
 				: what === 'tracked' ? 'There is nothing to stash. New files are only included with Stash (Include Untracked).'
 					: 'There is nothing to stash.');
 		}
-		said('changes stashed');
+		said(api, repo, 'changes stashed');
 	});
 }
 
@@ -35,7 +35,7 @@ export function stash(api: GitAPI, repo: GitRepository, what: StashWhat, name = 
 export function apply(api: GitAPI, repo: GitRepository, id?: string): Promise<void> {
 	return change(repo, async cwd => {
 		await applyStash(api.git.path, cwd, id ?? await latest(api, cwd));
-		said('stash applied');
+		said(api, repo, 'stash applied');
 	});
 }
 
@@ -43,7 +43,7 @@ export function apply(api: GitAPI, repo: GitRepository, id?: string): Promise<vo
 export function pop(api: GitAPI, repo: GitRepository, id?: string): Promise<void> {
 	return change(repo, async cwd => {
 		await popStash(api.git.path, cwd, id ?? await latest(api, cwd));
-		said('stash applied and dropped');
+		said(api, repo, 'stash applied and dropped');
 	});
 }
 
@@ -88,7 +88,7 @@ export function drop(api: GitAPI, repo: GitRepository, id?: string): Promise<voi
 function offerUndo(api: GitAPI, repo: GitRepository, dropped: Stash[]): void {
 	const undo = 'Undo';
 	vscode.window.showInformationMessage(
-		dropped.length === 1 ? `Komit: dropped the stash "${dropped[0].name}".` : `Komit: dropped ${dropped.length} stashes.`, undo,
+		about(api, repo, dropped.length === 1 ? `dropped the stash "${dropped[0].name}".` : `dropped ${dropped.length} stashes.`), undo,
 	).then(async picked => {
 		if (picked === undo) {
 			await change(repo, async cwd => {
@@ -98,7 +98,7 @@ function offerUndo(api: GitAPI, repo: GitRepository, dropped: Stash[]): void {
 				}
 			});
 		}
-	}).then(undefined, showError);
+	}).then(undefined, showErrorOf(api, repo));
 }
 
 /** Shows what the stash did to a file, next to how it was before. */

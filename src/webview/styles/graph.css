@@ -1,7 +1,20 @@
+/* Only the history scrolls. Without room for that, the page does as well. */
+.fill { display: flex; flex-direction: column; min-height: 100vh; }
+.fill > main { flex: 1 0 auto; padding-bottom: 0; }
+.history { flex: 1 1 0; min-height: 200px; overflow-y: auto; margin-right: -12px; padding: 0 12px 12px 0; }
+.history > .secondary { width: 100%; margin-top: 8px; }
+.history :focus-visible { outline-offset: -1px; }
 .graph li.commit { display: flex; align-items: stretch; min-width: 0; }
 .graph li.commit:not(.beside-lines):hover, .graph li.open { background: var(--vscode-list-hoverBackground); }
 .graph .file { min-height: 40px; align-items: center; padding: 0 4px; }
 .graph .labels { gap: 5px; }
+/* The commit that is open shows its whole title, over as many lines as it takes. */
+.graph .open .file { align-items: flex-start; padding-top: 3px; padding-bottom: 3px; overflow: visible; }
+.whole-title { display: block; line-height: 1.4; overflow-wrap: anywhere; }
+.whole-title .ref { display: inline-block; max-width: 100%; margin-right: 5px; vertical-align: bottom; }
+.tall { display: flex; flex-direction: column; flex: none; }
+.tall .beside { flex: 1; }
+.tall .beside .lines:first-child { height: 0; }
 .lines { flex: none; display: block; }
 /* Lines beside the details. Taken out of the flow, or WebKit gives them a height of their own. */
 .beside { position: relative; flex: none; }
@@ -15,10 +28,19 @@
 .ref { flex: 0 1 auto; min-width: 24px; max-width: 110px; padding: 0 5px; border: 1px solid currentColor; border-radius: 9px; font-size: .85em; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .l-head { background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); border-color: transparent; }
 .l-branch { color: var(--vscode-charts-blue, #3794ff); } .l-remote { color: var(--vscode-charts-purple, #b180d7); } .l-tag { color: var(--vscode-charts-green, #89d185); }
-.all-labels { display: flex; flex-wrap: wrap; gap: 4px; }
-.all-labels .ref { max-width: 100%; }
-.commit-details { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 4px 4px 12px; }
-.commit-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.commit-details { margin: 4px 0 12px; overflow: hidden; }
+.commit-loading { padding: 4px 4px 12px; }
+.commit-about { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px 10px; }
+.commit-message { width: 100%; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* As many lines as commit-message.ts counts on. */
+.commit-message.cut { max-height: calc(1.4em * 8); overflow: hidden; }
+.bullet { display: flex; gap: 6px; }
+.n1 { padding-left: 14px; } .n2 { padding-left: 28px; } .n3 { padding-left: 42px; }
+.commit-files { padding: 6px 10px 8px; border-top: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent)); }
+.commit-files ul { margin: 2px -10px 0; }
+.commit-files li.row { padding-right: 10px; }
+.commit-files li.d0 { padding-left: 10px; }
+.commit-files li.row:hover { background: var(--vscode-list-hoverBackground); }
 .commit-files .file { width: 100%; min-height: 0; padding: 2px 0; align-items: baseline; }
 .scope { flex: none; width: auto; }
 .tag-text { padding: 3px 0; overflow: hidden; }

@@ -4,6 +4,7 @@ import type { RepoHandlers } from '../session';
 
 export const graphHandlers: RepoHandlers = {
 	graphScope: (session, repo, { all }) => session.graph.setScope(repo, all === true),
+	graphSearch: (session, repo, { value }) => session.graph.search(repo, String(value ?? '')),
 	graphMore: (session, repo) => session.graph.loadMore(repo),
 	showCommit: (session, repo, { id }) => session.graph.toggle(repo, id),
 	openCommitFile: (session, repo, { id, path }) => session.graph.openFile(repo, id, path),

@@ -16,6 +16,7 @@ export class AnthropicProvider extends HttpProvider {
 				'anthropic-version': '2023-06-01',
 			},
 			body: JSON.stringify({
+				...this.extraBody,
 				model: this.model,
 				max_tokens: this.maxTokens,
 				messages: [{ role: 'user', content: instruction }],

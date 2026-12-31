@@ -1,7 +1,7 @@
 import './styles/index.css';
 import { startMenus } from './components/menu';
 import { render } from './render';
-import { flush, store, type State } from './store';
+import { flush, openTab, send, store, TABS, type State } from './store';
 import { showTrouble, start } from './startup';
 import { startTooltips } from './tooltip';
 import { noticeAdded } from './views/add-provider';
@@ -14,6 +14,7 @@ window.addEventListener('message', event => {
 	if (event.data?.type === 'state' && current) {
 		try {
 			receive(event.data.state as State);
+			switchTo(event.data.openTab);
 		} catch (error) {
 			showTrouble('Komit could not draw its panel', error instanceof Error ? error.message : String(error));
 			throw error;
@@ -21,6 +22,16 @@ window.addEventListener('message', event => {
 	}
 });
 window.addEventListener('blur', flush);
+
+/** The extension asks for a tab, such as PR after a push, until it hears that the tab is open. */
+function switchTo(wanted: unknown): void {
+	const tab = TABS.find(([id]) => id === wanted)?.[0];
+	if (tab === store.tab) {
+		send({ type: 'tab', value: tab });
+	} else if (tab) {
+		openTab(tab);
+	}
+}
 
 function receive(next: State): void {
 	const { state, seq } = store;
@@ -47,6 +58,7 @@ function receive(next: State): void {
 	if (state && state.root !== next.root) {
 		store.stashForm = undefined;
 		store.tagForm = undefined;
+		store.graphSearch = undefined;
 	}
 	store.redrawAnyway = false;
 	store.state = next;

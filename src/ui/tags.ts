@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { providerTimeoutMs } from '../core/config';
-import { KomitError, showError } from '../core/errors';
+import { KomitError } from '../core/errors';
 import { keys } from '../core/keys';
 import { suggestTagMessage } from '../generate/tag-message';
 import type { GitAPI, GitRepository } from '../git/api';
@@ -8,10 +8,10 @@ import { headCommit } from '../git/staging';
 import { createTag, deleteRemoteTag, deleteTag, listTags, pushTag, remoteTags, restoreTag, stateOf, type Tag, tagRemote, tagsStartWork } from '../git/tags';
 import { createProvider } from '../providers/create';
 import { profileFor } from '../providers/profiles';
+import { about, said, showErrorOf } from './announce';
 import { exclusively } from './busy';
 import { acknowledgeDestination } from './privacy';
 
-const said = (text: string) => { vscode.window.setStatusBarMessage(`Komit: ${text}`, 5000); };
 
 function change(repo: GitRepository, work: (cwd: string) => Promise<void>): Promise<void> {
 	return exclusively(repo, 'tag', () => work(repo.rootUri.fsPath).finally(() => repo.status()));
@@ -38,7 +38,7 @@ export function addTag(api: GitAPI, repo: GitRepository, name: string, message: 
 	return change(repo, async cwd => {
 		const at = commit ?? await headCommit(api.git.path, cwd).catch(() => { throw new KomitError('There is no commit to tag yet.'); });
 		await createTag(api.git.path, cwd, name.trim(), at, message);
-		said(`created the tag ${name.trim()} at ${at.slice(0, 7)}`);
+		said(api, repo, `created the tag ${name.trim()} at ${at.slice(0, 7)}`);
 	});
 }
 
@@ -54,7 +54,7 @@ export function pushTags(api: GitAPI, repo: GitRepository, only?: string): Promi
 		}
 		const waiting = tags.filter(t => stateOf(t, there) === 'missing');
 		if (!waiting.length) {
-			said(only === undefined ? `${remote} has all of your tags` : `${remote} already has ${only}`);
+			said(api, repo, only === undefined ? `${remote} has all of your tags` : `${remote} already has ${only}`);
 			return;
 		}
 		const names = waiting.slice(0, 15).map(t => t.name);
@@ -80,7 +80,7 @@ export function pushTags(api: GitAPI, repo: GitRepository, only?: string): Promi
 			}
 			await pushTag(repo, remote, tag.name);
 		}
-		said(waiting.length === 1 ? `pushed the tag ${names[0]} to ${remote}` : `pushed ${waiting.length} tags to ${remote}`);
+		said(api, repo, waiting.length === 1 ? `pushed the tag ${names[0]} to ${remote}` : `pushed ${waiting.length} tags to ${remote}`);
 	});
 }
 
@@ -98,11 +98,11 @@ export function removeTag(api: GitAPI, repo: GitRepository, name: string): Promi
 		await deleteTag(api.git.path, cwd, tag);
 		const undo = 'Undo';
 		// Not awaited: it is done, whatever happens to this notification.
-		vscode.window.showInformationMessage(`Komit: deleted the tag ${name}. It pointed at ${tag.commit.slice(0, 7)}.`, undo).then(async choice => {
+		vscode.window.showInformationMessage(about(api, repo, `deleted the tag ${name}. It pointed at ${tag.commit.slice(0, 7)}.`), undo).then(async choice => {
 			if (choice === undo) {
 				await change(repo, () => restoreTag(api.git.path, cwd, tag));
 			}
-		}).then(undefined, showError);
+		}).then(undefined, showErrorOf(api, repo));
 	});
 }
 
@@ -119,7 +119,7 @@ export function removeRemoteTag(api: GitAPI, repo: GitRepository, name: string):
 		}, accept);
 		if (picked === accept) {
 			await deleteRemoteTag(repo, remote, name);
-			said(`deleted the tag ${name} on ${remote}`);
+			said(api, repo, `deleted the tag ${name} on ${remote}`);
 		}
 	});
 }

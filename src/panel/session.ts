@@ -6,6 +6,7 @@ import { resolveRepository } from '../git/repositories';
 import type { GlobalMessage, MessageOf, RepoMessage, SettingScope } from './messages';
 import { AgentStore } from './agent-store';
 import { BranchStore } from './branch-store';
+import { IconTheme } from './icon-theme';
 import { GraphStore } from './graph-store';
 import { ModelStore } from './model-store';
 import { PrStore } from './pr-store';
@@ -29,6 +30,7 @@ export class Session {
 	readonly split: SplitStore;
 	readonly graph: GraphStore;
 	readonly tags: TagStore;
+	readonly icons = new IconTheme();
 
 	constructor(
 		readonly context: vscode.ExtensionContext,

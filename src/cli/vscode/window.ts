@@ -3,7 +3,7 @@ import { session } from '../session';
 import { CancellationTokenSource } from './events';
 
 /** Buttons that lead somewhere in the editor. Here the details are printed right away instead. */
-const EDITOR_ONLY = new Set(['Show Details', 'Show Git Output', 'Manage Workspace Trust', 'Select Provider', 'Select Model']);
+const EDITOR_ONLY = new Set(['Show Details', 'Show Git Output', 'Manage Workspace Trust', 'Select Provider', 'Select Model', 'Raise Max Tokens', 'Create PR', 'Create MR']);
 
 let lastError = '';
 let open: Promise<unknown> = Promise.resolve();

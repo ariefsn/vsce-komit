@@ -22,7 +22,9 @@ export interface ProviderProfile {
 	maxTokens?: number;
 	/** openai only: sent as `reasoning_effort` when set; unset leaves the model's default. */
 	reasoningEffort?: ReasoningEffort;
-	/** Cap on the whole commit message. Unset falls back to komit.limits.messageChars; 0 means no limit. */
+	/** openai | anthropic: more fields for the request, such as a switch for reasoning. Cannot replace the ones Komit sets. */
+	extraBody?: Record<string, unknown>;
+	/** Cap on the whole commit message. A workspace's komit.limits.messageChars wins over it, the user's is for when it is unset. 0 means no limit. */
 	messageChars?: number;
 }
 

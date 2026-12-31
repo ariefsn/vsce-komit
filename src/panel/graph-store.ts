@@ -1,27 +1,49 @@
 import * as vscode from 'vscode';
 import { output } from '../core/errors';
 import type { GitAPI, GitRepository } from '../git/api';
-import { type CommitDetails, type GraphCommit, type Label, readCommit, readGraph, readLabels, unpushed } from '../git/graph';
+import { type CommitDetails, type GraphCommit, type Label, readCommit, readGraph, readLabels, searchCommits, unpushed } from '../git/graph';
 import { type GraphRow, layOut } from '../git/lanes';
 import { gitError } from '../git/run';
+import { fileView } from './file-view';
+import { buildTree } from './tree';
 
 const PAGE = 200;
 /** Far enough back for a panel. git log and Source Control go further. */
 const MAX_COMMITS = 2000;
 const MAX_FILES = 300;
 
+/** Without a row it is a search result, which has no place in a graph. */
+type ShownCommit = GraphCommit & { row?: GraphRow; labels: Label[]; unpushed: boolean };
+
+interface Search {
+	text: string;
+	all: boolean;
+	/** Undefined until there is an answer. */
+	commits?: ShownCommit[];
+	problem?: string;
+}
+
 interface Graph {
 	all: boolean;
 	limit: number;
-	commits: (GraphCommit & { row: GraphRow; labels: Label[]; unpushed: boolean })[];
+	commits: ShownCommit[];
 	more: boolean;
 	problem?: string;
+}
+
+function describeFiles(found: CommitDetails | undefined) {
+	const files = found?.files.slice(0, MAX_FILES).map(({ path, letter, from }) => {
+		const cut = path.lastIndexOf('/');
+		return { path, letter, from, name: path.slice(cut + 1), folder: path.slice(0, Math.max(cut, 0)) };
+	});
+	return { files, tree: files && fileView() === 'tree' ? buildTree(files) : undefined };
 }
 
 /** The history of each repository, read again when something moved and only while its tab shows. */
 export class GraphStore {
 	private readonly graphs = new Map<string, Graph>();
 	private readonly wanted = new Map<string, Pick<Graph, 'all' | 'limit'>>();
+	private readonly searches = new Map<string, Search>();
 	private readonly open = new Map<string, string>();
 	/** What a commit did never changes. */
 	private readonly details = new Map<string, CommitDetails>();
@@ -31,7 +53,12 @@ export class GraphStore {
 	constructor(private readonly api: GitAPI | undefined, private readonly update: () => void) { }
 
 	invalidate(repo: GitRepository): void {
-		this.stale.add(repo.rootUri.toString());
+		const key = repo.rootUri.toString();
+		this.stale.add(key);
+		const search = this.searches.get(key);
+		if (search) {
+			this.startSearch(repo, search.text, search.commits);
+		}
 	}
 
 	private want(key: string) {
@@ -47,19 +74,14 @@ export class GraphStore {
 		}
 		const id = this.open.get(key);
 		const found = id ? this.details.get(id) : undefined;
+		const search = this.searches.get(key);
 		return {
 			all,
-			loading: this.loading.has(key),
-			problem: graph?.problem,
-			commits: graph?.commits ?? [],
-			more: Boolean(graph?.more) && limit < MAX_COMMITS,
-			open: id ? {
-				id, email: found?.email ?? '', message: found?.message, total: found?.files.length ?? 0,
-				files: found?.files.slice(0, MAX_FILES).map(({ path, letter, from }) => {
-					const cut = path.lastIndexOf('/');
-					return { path, letter, from, name: path.slice(cut + 1), folder: path.slice(0, Math.max(cut, 0)) };
-				}),
-			} : undefined,
+			search: search?.text ?? '',
+			...(search
+				? { loading: !search.commits, problem: search.problem, commits: search.commits ?? [], more: false }
+				: { loading: this.loading.has(key), problem: graph?.problem, commits: graph?.commits ?? [], more: Boolean(graph?.more) && limit < MAX_COMMITS }),
+			open: id ? { id, email: found?.email ?? '', message: found?.message, total: found?.files.length ?? 0, ...describeFiles(found) } : undefined,
 		};
 	}
 
@@ -93,7 +115,39 @@ export class GraphStore {
 	}
 
 	setScope(repo: GitRepository, all: boolean): void {
-		this.wanted.set(repo.rootUri.toString(), { all, limit: PAGE });
+		const key = repo.rootUri.toString();
+		this.wanted.set(key, { all, limit: PAGE });
+		this.search(repo, this.searches.get(key)?.text ?? '');
+	}
+
+	/** Looks through the whole history, not just the part that is loaded. */
+	search(repo: GitRepository, text: string): void {
+		if (text.trim()) {
+			this.startSearch(repo, text);
+		} else {
+			this.searches.delete(repo.rootUri.toString());
+		}
+	}
+
+	/** `before` stays up until there is an answer. */
+	private startSearch(repo: GitRepository, text: string, before?: ShownCommit[]): void {
+		const key = repo.rootUri.toString();
+		const { all } = this.want(key);
+		const search: Search = { text, all, commits: before };
+		this.searches.set(key, search);
+		const { path } = this.api!.git;
+		const cwd = repo.rootUri.fsPath;
+		Promise.all([searchCommits(path, cwd, all, text, PAGE), readLabels(path, cwd), unpushed(path, cwd, all)]).then(([commits, labels, waiting]) => {
+			search.commits = commits.map(c => ({ ...c, labels: labels.get(c.id) ?? [], unpushed: waiting.has(c.id) }));
+		}, error => {
+			search.commits = [];
+			search.problem = (error as Error).message;
+		}).finally(() => {
+			// The user may have typed on, and then this answer is to an old question.
+			if (this.searches.get(key) === search) {
+				this.update();
+			}
+		});
 	}
 
 	loadMore(repo: GitRepository): void {
@@ -104,7 +158,8 @@ export class GraphStore {
 
 	/** The id comes from the webview, so it is looked up among the ones that show. Undefined when it is not there. */
 	known(repo: GitRepository, id: string | undefined): string | undefined {
-		return this.graphs.get(repo.rootUri.toString())?.commits.find(c => c.id === id)?.id;
+		const key = repo.rootUri.toString();
+		return [...this.searches.get(key)?.commits ?? [], ...this.graphs.get(key)?.commits ?? []].find(c => c.id === id)?.id;
 	}
 
 	/** Opens a commit, or closes it when it is open already. */
