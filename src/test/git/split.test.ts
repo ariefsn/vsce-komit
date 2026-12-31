@@ -3,16 +3,20 @@ import { chmodSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs
 import { join } from 'node:path';
 import * as assert from 'assert';
 import { fairShares, newCommit, readAnswer, type SplitPlan } from '../../generate/split';
+import type { GitAPI } from '../../git/api';
 import { HookFailure } from '../../git/commit';
 import { commitFiles, readSplitSource, splitDiffs } from '../../git/split';
-import { commitSplit, SplitStopped } from '../../ui/split';
-import { openTestRepository, type TestRepository } from './fixture';
+import { commitFromPlan, commitSplit, SplitStopped } from '../../ui/split';
+import { openTestRepository, type TestRepository, until } from './fixture';
 
 suite('split commits', function () {
 	this.timeout(30_000);
 	let t: TestRepository;
 	setup(async () => { t = await openTestRepository(); });
-	teardown(() => t.remove());
+	teardown(() => {
+		t.restoreDialogs();
+		t.remove();
+	});
 
 	const source = () => readSplitSource(t.api.git.path, t.cwd);
 	const raw = (...args: string[]) => execFileSync('git', args, { cwd: t.cwd, encoding: 'utf8' });
@@ -59,6 +63,29 @@ suite('split commits', function () {
 		assert.strictEqual(t.git('diff', '--name-status'), status);
 		assert.strictEqual(readFileSync(join(t.cwd, 'a.txt'), 'utf8'), 'one\nstaged\nnot staged\n');
 		assert.deepStrictEqual(p.commits, []);
+	});
+
+	test('names what it made, and offers to push after the last commit only', async () => {
+		const remote = t.addRemote();
+		await t.repo.status();
+		// Other tests leave repositories open, which would put a name in front.
+		const alone: GitAPI = Object.create(t.api, { repositories: { value: [t.repo] } });
+		const offered: string[][] = [];
+		const told = t.answer('showInformationMessage', buttons => {
+			offered.push(buttons);
+			return buttons.find(b => b === 'Push');
+		});
+		for (const name of ['b', 'c', 'd']) {
+			t.write(name, name);
+		}
+		const p = await plan(['b'], ['c'], ['d']);
+		p.commits[0].message = `feat: ${'x'.repeat(80)}\n\n- body`;
+		await commitFromPlan(alone, t.repo, p, p.commits[0].id, () => undefined);
+		await commitFromPlan(alone, t.repo, p, undefined, () => undefined);
+		await until(() => remote.head() === t.git('rev-parse', 'HEAD'), 'The push');
+		await until(() => told.length === 3, 'Saying so');
+		assert.deepStrictEqual(told, [`Komit: committed "feat: ${'x'.repeat(54)}…" to main`, 'Komit: made 2 commits on main', 'Komit: pushed main to origin']);
+		assert.deepStrictEqual(offered, [[], ['Push'], []]);
 	});
 
 	test('takes everything when nothing is staged, without staging it', async () => {

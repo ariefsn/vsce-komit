@@ -8,7 +8,7 @@
 - **File icons** in every list of files, from the icon theme of your editor. They change along with it. The letter for what happened to a file is now at the end of its row, as in Source Control
 - **A notification when a commit or push worked**, so you can go on elsewhere in the meantime. After a push it has a button to create the PR or MR. With several repositories open, it says which one it is about, and so do errors
 - **The number of changed files** on the Komit icon
-- **Split Commits** is easier to go over: each commit folds to its title and number of files, and the files can show as a tree. It is turned off as long as there is no provider
+- **Split Commits** is easier to go over: each commit folds to its title and number of files, and the files can show as a tree. It is turned off as long as there is no provider. After the last commit you can push right from the notification
 - **Staged** only shows when something is staged, as in Source Control
 - **Raise Max Tokens** in the error of a model that ran out of tokens, with a number that should do already filled in
 - **Extra body** for a provider sends more fields to its API, such as the one that turns reasoning off. Set it in the Providers tab or with `komit provider edit --extra-body`
