@@ -54,6 +54,8 @@ async function main() {
 			format: 'cjs',
 			platform: 'node',
 			target: 'node18',
+			// The other build of jsonc-parser loads its parts in a way that cannot be bundled.
+			mainFields: ['module', 'main'],
 			external: ['vscode'],
 		}),
 		esbuild.context({

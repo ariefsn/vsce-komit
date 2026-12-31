@@ -8,7 +8,7 @@ import { dispatch } from './handlers';
 import { panelHtml } from './html';
 import type { Envelope } from './messages';
 import { Session } from './session';
-import { buildState } from './state';
+import { buildState, changeCount } from './state';
 
 export const PANEL_VIEW = 'komit.panel';
 export const PANEL_VIEW_SECONDARY = 'komit.panelSecondary';
@@ -22,6 +22,10 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 	private readonly repoListeners = new Map<string, vscode.Disposable>();
 	/** The page itself is waiting for an answer. */
 	private asked = false;
+	/** The tab to switch to, until the page says that it did. */
+	private wantedTab: string | undefined;
+	/** Where the icons that the page may load are. */
+	private iconRoot: string | undefined;
 	private timer: NodeJS.Timeout | undefined;
 
 	constructor(context: vscode.ExtensionContext, api: GitAPI | undefined) {
@@ -40,12 +44,17 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 			}),
 			keys().onDidChange(update),
 			vscode.workspace.onDidChangeConfiguration(e => {
+				if (e.affectsConfiguration('workbench.iconTheme') || e.affectsConfiguration('files.associations')) {
+					this.iconsChanged();
+				}
 				if (e.affectsConfiguration('komit')) {
 					// komit.baseBranch may have changed the suggestion.
 					this.session.pr.invalidate();
 					update();
 				}
 			}),
+			vscode.window.onDidChangeActiveColorTheme(() => this.iconsChanged()),
+			vscode.extensions.onDidChange(() => this.iconsChanged()),
 			vscode.workspace.onDidGrantWorkspaceTrust(update),
 			// The commit box has no change event, so what is typed there is picked up by looking.
 			new vscode.Disposable(() => clearInterval(poll)),
@@ -98,10 +107,36 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 		this.update();
 	}
 
+	private allowIcons(view: vscode.WebviewView): void {
+		const { root } = this.session.icons;
+		this.iconRoot = root?.toString();
+		view.webview.options = { enableScripts: true, localResourceRoots: root ? [this.assets, root] : [this.assets] };
+	}
+
+	private iconsChanged(): void {
+		this.session.icons.reset();
+		if (this.view && this.session.icons.root?.toString() !== this.iconRoot) {
+			// Another folder to load from only counts for a page that starts after it.
+			this.allowIcons(this.view);
+			this.view.webview.html = panelHtml(this.view.webview, this.assets);
+		}
+		this.update();
+	}
+
+	/** Has the PR tab up for this repository once the panel shows. */
+	showPr(root: unknown): void {
+		this.session.root = this.session.requireRepo(String(root)).rootUri.toString();
+		this.wantedTab = 'pr';
+		this.update();
+	}
+
 	resolveWebviewView(view: vscode.WebviewView): void {
 		this.view = view;
-		view.webview.options = { enableScripts: true, localResourceRoots: [this.assets] };
+		this.allowIcons(view);
 		view.webview.onDidReceiveMessage((message: Envelope) => {
+			if (message.type === 'tab' && message.value === this.wantedTab) {
+				this.wantedTab = undefined;
+			}
 			dispatch(this.session, message)
 				// Not awaited: showError only settles once its notification is dismissed.
 				.catch(error => { void showError(error); })
@@ -129,10 +164,23 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 
 	private async post(): Promise<void> {
 		const view = this.view;
+		this.showBadge();
 		const asked = this.asked;
 		this.asked = false;
 		if (view && (view.visible || asked)) {
-			await view.webview.postMessage({ type: 'state', state: await buildState(this.session) });
+			await view.webview.postMessage({ type: 'state', state: await buildState(this.session, uri => view.webview.asWebviewUri(uri).toString()), openTab: this.wantedTab });
+		}
+	}
+
+	/** How many files changed, on the icon of the panel. Works while the panel is hidden too. */
+	private showBadge(): void {
+		if (!this.view) {
+			return;
+		}
+		const repo = this.session.repo();
+		const count = repo ? changeCount(repo) : 0;
+		if ((this.view.badge?.value ?? 0) !== count) {
+			this.view.badge = count ? { value: count, tooltip: `${count} changed file${count === 1 ? '' : 's'}` } : undefined;
 		}
 	}
 

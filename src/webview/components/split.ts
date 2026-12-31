@@ -1,6 +1,7 @@
 import { button, h, iconButton, select } from '../dom';
 import { act, later, send, store, type CommitState } from '../store';
 import { busyLine } from './common';
+import { fileIcon, statusLetter } from './file-icon';
 
 type Split = CommitState['split'];
 type Plan = NonNullable<Split['plan']>;
@@ -70,10 +71,11 @@ function fileList(files: File[], at: string, plan: Plan, locked: boolean): HTMLE
 	];
 	return h('ul', { 'data-scroll': `split-${at}` }, files.map(f => h('li', { class: 'row' },
 		h('span', { class: 'file grow', title: `${f.folder ? `${f.folder}/` : ''}${f.name}` },
-			h('span', { class: `letter s-${f.letter}` }, f.letter),
+			fileIcon(f.name),
 			h('span', { class: f.letter === 'D' ? 'name gone' : 'name' }, f.name),
 			h('span', { class: 'folder' }, f.folder)),
 		select(places, at, to => act({ type: 'splitMove', path: f.path, to: to === 'new' || to === 'left' ? to : Number(to) }), {
 			id: `split-file|${f.path}`, class: 'place', disabled: locked, 'aria-label': `Commit for ${f.name}`,
-		}))));
+		}),
+		statusLetter(f.letter))));
 }

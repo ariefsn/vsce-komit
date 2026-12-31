@@ -1,5 +1,6 @@
 import { h } from './dom';
 import { captureFocus, restoreFocus } from './focus';
+import { loadIconFonts } from './components/file-icon';
 import { withoutTooltip } from './tooltip';
 import { openTab, store, TABS, type State, type Tab } from './store';
 import { commitView } from './views/commit';
@@ -24,6 +25,7 @@ export function render(): void {
 	if (!state) {
 		return;
 	}
+	loadIconFonts();
 	const focus = captureFocus(app);
 	const scrolled = [...app.querySelectorAll('[data-scroll]')]
 		.map(el => [el.getAttribute('data-scroll'), el.scrollTop] as const);
@@ -31,6 +33,7 @@ export function render(): void {
 	const aside = app.querySelector('.tabs')?.scrollLeft ?? 0;
 	const top = page?.scrollTop ?? 0;
 
+	app.classList.toggle('fill', tab === 'graph');
 	app.replaceChildren(
 		h('div', { class: 'tabs', role: 'tablist', onkeydown: moveTab }, TABS.map(([id, label]) =>
 			h('button', {

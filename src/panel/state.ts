@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { agentPermission } from '../agent/permission';
-import { defaultMaxOutputTokens, defaultMessageChars } from '../core/config';
+import { defaultMaxOutputTokens, defaultMessageChars, workspaceMessageChars } from '../core/config';
 import { keys } from '../core/keys';
 import { commitTask, tasks } from '../core/tasks';
 import type { GitChange, GitRepository } from '../git/api';
@@ -21,8 +21,11 @@ import { buildTree } from './tree';
 
 export type PanelState = Awaited<ReturnType<typeof buildState>>;
 
+export const changeCount = (repo: GitRepository) =>
+	repo.state.indexChanges.length + unstagedChanges(repo).length + repo.state.mergeChanges.length;
+
 /** Everything the webview needs to draw itself, from scratch every time. */
-export async function buildState(session: Session) {
+export async function buildState(session: Session, toWebview: (uri: vscode.Uri) => string) {
 	const { api } = session;
 	const repo = session.repo();
 	// Stay on the repository shown, rather than follow the active editor around.
@@ -33,6 +36,9 @@ export async function buildState(session: Session) {
 
 	session.lastMessage = repo?.inputBox.value ?? '';
 
+	const commit = repo && await describeCommit(repo, session);
+	const graph = session.tab === 'graph' && repo ? session.graph.describe(repo) : undefined;
+
 	return {
 		seq: session.seq,
 		trusted: vscode.workspace.isTrusted,
@@ -41,17 +47,18 @@ export async function buildState(session: Session) {
 			root: r.rootUri.toString(),
 			name: repoName(r),
 			branch: r.state.HEAD?.name ?? '',
-			count: r.state.indexChanges.length + unstagedChanges(r).length + r.state.mergeChanges.length,
+			count: changeCount(r),
 		})),
 		root: session.root,
 		branch: repo?.state.HEAD?.name ?? '',
-		commit: repo && await describeCommit(repo, session),
+		commit,
+		icons: await session.icons.describe(fileNames(commit, graph), toWebview),
 		sync: repo && describeSync(repo, session),
 		pr: repo && session.pr.describe(repo, session.tab === 'pr'),
-		...(session.tab === 'graph' && repo ? { graph: session.graph.describe(repo), tags: session.tags.describe(repo) } : {}),
+		...(graph && repo ? { graph, tags: session.tags.describe(repo) } : {}),
 		providers,
 		tasks: { commit: describeTask('commit'), pr: describeTask('pr') },
-		defaults: { maxTokens: defaultMaxOutputTokens(), messageChars: defaultMessageChars() },
+		defaults: { maxTokens: defaultMaxOutputTokens(), messageChars: defaultMessageChars(repo?.rootUri), workspaceMessageChars: workspaceMessageChars(repo?.rootUri) },
 		presets: session.models.presets(),
 		agent: { commit: agentPermission('commit'), createPr: agentPermission('createPr') },
 		...(session.tab === 'settings' ? {
@@ -61,6 +68,16 @@ export async function buildState(session: Session) {
 			hasWorkspace: Boolean(vscode.workspace.workspaceFolders?.length),
 		} : {}),
 	};
+}
+
+/** Every file that can be on screen. */
+function fileNames(commit: Awaited<ReturnType<typeof describeCommit>> | undefined, graph: ReturnType<Session['graph']['describe']> | undefined): string[] {
+	const { split } = commit ?? {};
+	return [
+		...commit ? [commit.staged.files, commit.changes.files, commit.conflicts, ...commit.stashes.list.map(s => s.files?.files ?? [])] : [],
+		...split?.plan ? [split.plan.left, ...split.plan.commits.map(c => c.files)] : [],
+		graph?.open?.files ?? [],
+	].flat().map(f => f.name);
 }
 
 /** The provider a task uses, and whether it was chosen for just that. */
@@ -138,6 +155,7 @@ async function describeProvider(p: ProviderProfile, active: boolean, session: Se
 			baseUrl: p.baseUrl ?? '',
 			maxTokens: String(p.maxTokens ?? ''),
 			reasoningEffort: p.reasoningEffort ?? '',
+			extraBody: p.extraBody ? JSON.stringify(p.extraBody) : '',
 			messageChars: String(p.messageChars ?? ''),
 		},
 		// Whether there is one, never the key itself.
