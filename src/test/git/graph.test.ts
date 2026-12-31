@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { readCommit, readGraph, readLabels, unpushed } from '../../git/graph';
+import { readCommit, readGraph, readLabels, searchCommits, unpushed } from '../../git/graph';
 import { type GraphRow, layOut } from '../../git/lanes';
 import { createTag, listTags, remoteTags, stateOf, tagNameProblem, tagsStartWork } from '../../git/tags';
 import { workOf } from '../../ui/busy';
@@ -96,6 +96,24 @@ suite('graph and tags', function () {
 		t.git('merge', '-q', '--no-edit', 'main');
 		assert.deepStrictEqual((await readCommit(path(), t.cwd, t.git('rev-parse', 'HEAD'))).files.map(f => f.letter), ['R']);
 		await assert.rejects(readCommit(path(), t.cwd, '--output=x'), /not a commit/);
+	});
+
+	test('searches messages, authors and ids, everywhere or on this branch', async () => {
+		const b = commit('b.txt');
+		t.git('commit', '-q', '--allow-empty', '-m', 'fix: 100% [odd] .*', '-m', 'Hidden in the body');
+		t.git('checkout', '-q', '-b', 'side', 'HEAD~2');
+		t.git('-c', 'user.name=Somebody Else', 'commit', '-q', '--allow-empty', '-m', 'docs: side');
+		const find = async (text: string, all = true) => (await searchCommits(path(), t.cwd, all, text, 50)).map(c => c.subject);
+		assert.deepStrictEqual(await find('ADD B'), ['add b.txt']);
+		assert.deepStrictEqual(await find('in the  body'), ['fix: 100% [odd] .*']);
+		assert.deepStrictEqual(await find('[odd] .*'), ['fix: 100% [odd] .*'], 'no pattern, just text');
+		assert.deepStrictEqual(await find('somebody'), ['docs: side']);
+		assert.deepStrictEqual(await find(b.slice(0, 8)), ['add b.txt']);
+		assert.deepStrictEqual(await find('add b', false), [], 'not on this branch');
+		assert.strictEqual((await find('example.test')).length, 4, 'found twice is shown once');
+		for (const none of ['', '  ', 'nowhere', '--all', '-n1']) {
+			assert.deepStrictEqual(await find(none), [], none);
+		}
 	});
 
 	test('an empty repository has an empty graph', async () => {

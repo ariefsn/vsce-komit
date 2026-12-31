@@ -38,6 +38,11 @@ export function graphLines(row: GraphRow, lanes: number, hollow: boolean): SVGEl
 	return svg;
 }
 
+/** The same for a commit whose text takes more than one line. */
+export function tallLines(row: GraphRow, lanes: number, hollow: boolean): HTMLElement {
+	return h('div', { class: 'tall' }, graphLines(row, lanes, hollow), linesBelow(row, lanes));
+}
+
 /** Only the lines that go on below a commit, to stretch beside its details. */
 export function linesBelow(row: GraphRow, lanes: number): HTMLElement {
 	const width = String(lanes * STEP + 4);

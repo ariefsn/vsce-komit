@@ -55,6 +55,10 @@ export const store = {
 	stashForm: undefined as { name: string; seen: number } | undefined,
 	/** The form for a new tag, while it is open. Without a commit it goes to the last one. */
 	tagForm: undefined as { name: string; message: string; commit?: { id: string; subject: string }; seen: number } | undefined,
+	/** What is typed in the search of the history. Undefined takes over what the extension has. */
+	graphSearch: undefined as string | undefined,
+	/** Id of the commit whose message shows in full. */
+	wholeMessage: undefined as string | undefined,
 	/** Draws everything again. Set by render.ts, which depends on the views. */
 	redraw: () => { },
 };

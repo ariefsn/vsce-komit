@@ -39,13 +39,32 @@ export async function readGraph(gitPath: string, cwd: string, all: boolean, limi
 	if (!await hasCommits(gitPath, cwd)) {
 		return { commits: [], more: false };
 	}
-	const out = await runGit(gitPath, cwd, ['log', '--topo-order', '--no-show-signature', '--no-color', '-z', `--max-count=${limit + 1}`,
-		'--format=%H%x1f%P%x1f%at%x1f%an%x1f%s', ...scope(all), '--']);
-	const commits = out.split('\0').filter(Boolean).map(line => {
+	const commits = await readLog(gitPath, cwd, ['--topo-order', `--max-count=${limit + 1}`, ...scope(all)]);
+	return { commits: commits.slice(0, limit), more: commits.length > limit };
+}
+
+async function readLog(gitPath: string, cwd: string, args: string[]): Promise<GraphCommit[]> {
+	const out = await runGit(gitPath, cwd, ['log', '--no-show-signature', '--no-color', '-z', '--format=%H%x1f%P%x1f%at%x1f%an%x1f%s', ...args, '--']);
+	return out.split('\0').filter(Boolean).map(line => {
 		const [id, parents, time, author, ...subject] = line.split('\x1f');
 		return { id, parents: parents.split(' ').filter(Boolean), time: Number(time), author, subject: subject.join(' ') };
 	});
-	return { commits: commits.slice(0, limit), more: commits.length > limit };
+}
+
+/** Commits with this in their message or author, or with an id that starts with it. The latest first. */
+export async function searchCommits(gitPath: string, cwd: string, all: boolean, text: string, limit: number): Promise<GraphCommit[]> {
+	const query = text.replace(/\s+/g, ' ').trim();
+	if (!query || !await hasCommits(gitPath, cwd)) {
+		return [];
+	}
+	const id = /^[0-9a-f]{4,64}$/i.test(query)
+		? (await runGit(gitPath, cwd, ['rev-parse', '--verify', '--quiet', `${query}^{commit}`]).catch(() => '')).trim()
+		: '';
+	// Two runs, because git takes --grep and --author together as "both".
+	const find = (by: string) => readLog(gitPath, cwd, [`--max-count=${limit}`, '--regexp-ignore-case', '--fixed-strings', `${by}=${query}`, ...scope(all)]);
+	const found = await Promise.all([id ? readLog(gitPath, cwd, ['-1', id]) : [], find('--grep'), find('--author')]);
+	const commits = new Map(found.flat().map(c => [c.id, c]));
+	return [...commits.values()].sort((a, b) => b.time - a.time).slice(0, limit);
 }
 
 /** The names that point at commits, the checked-out branch first. */

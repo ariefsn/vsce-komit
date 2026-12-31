@@ -70,6 +70,8 @@ export type RepoMessage =
 	/** All of them when none is named. */
 	| { type: 'splitCommit'; commit?: number }
 	| { type: 'graphScope'; all: boolean }
+	/** Empty goes back to the graph. */
+	| { type: 'graphSearch'; value: string }
 	| { type: 'graphMore' | 'askTags' | 'pushAllTags' | 'cancelTagMessage' }
 	| { type: 'showCommit' | 'copyCommit'; id: string }
 	| { type: 'openCommitFile'; id: string; path: string }
