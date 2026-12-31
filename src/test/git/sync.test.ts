@@ -1,4 +1,7 @@
 import * as assert from 'assert';
+import type { GitAPI, GitRepository } from '../../git/api';
+import { showError } from '../../core/errors';
+import { naming } from '../../ui/announce';
 import { commitFromBox } from '../../ui/commit';
 import { fetchBranches, pullBranch, pushBranch } from '../../ui/sync';
 import { openTestRepository, type TestRepository, until } from './fixture';
@@ -66,7 +69,7 @@ suite('push, pull and fetch', function () {
 		const theirs = remote.head();
 		commit('b.txt');
 		await assert.rejects(push(), /has commits that you do not have. Pull first/);
-		await fetchBranches(t.repo);
+		await fetchBranches(t.api, t.repo);
 		await assert.rejects(push(), /has 1 commit that you do not have. Pull first/);
 		assert.strictEqual(remote.head(), theirs);
 	});
@@ -118,6 +121,73 @@ suite('push, pull and fetch', function () {
 		assert.strictEqual(t.subject(), 'feat: c');
 	});
 
+	test('says once that it worked, and what is left when it did not', async () => {
+		const buttons: string[][] = [];
+		const told = t.answer('showInformationMessage', offered => {
+			buttons.push(offered);
+			return undefined;
+		});
+		// Other tests leave repositories open, which would put a name in front.
+		const having = (...repositories: GitRepository[]): GitAPI => Object.create(t.api, { repositories: { value: repositories } });
+		const alone = having(t.repo);
+		const box = async (name: string) => {
+			t.stage(name, `${name}\n`);
+			await t.repo.status();
+			t.repo.inputBox.value = `feat: ${name}`;
+		};
+		await box('b.txt');
+		await commitFromBox(alone, t.repo);
+		await pushBranch(alone, t.repo);
+		await pushBranch(alone, t.repo);
+		await box('c.txt');
+		await commitFromBox(alone, t.repo, { push: true });
+		assert.deepStrictEqual(told.splice(0), ['Komit: committed to main', 'Komit: pushed main to origin', 'Komit: committed and pushed main to origin']);
+
+		t.git('checkout', '-q', '-b', 'feat/new');
+		t.answer('showWarningMessage', () => undefined);
+		await box('d.txt');
+		await commitFromBox(alone, t.repo, { push: true });
+		t.repo.inputBox.value = 'feat: better';
+		await commitFromBox(alone, t.repo, { amend: true });
+		assert.deepStrictEqual(told.splice(0), ['Komit: committed to feat/new, but did not push', 'Komit: amended the last commit on feat/new']);
+
+		t.git('checkout', '-q', 'main');
+		remote.commit('theirs.txt', 'x\n');
+		await box('e.txt');
+		await assert.rejects(commitFromBox(alone, t.repo, { push: true }));
+		assert.deepStrictEqual(told, [], 'the error says it all');
+
+		await box('f.txt');
+		await commitFromBox(having(t.repo, t.repo), t.repo);
+		assert.strictEqual(told.at(-1), 'Komit: [repo] committed to main', 'names the repository when there are more');
+		const failed = t.answer('showErrorMessage', () => undefined);
+		const work = () => Promise.reject(new Error('no luck'));
+		for (const api of [alone, having(t.repo, t.repo)]) {
+			await naming(api, t.repo, work).catch(showError);
+		}
+		assert.deepStrictEqual(failed, ['Komit: no luck', 'Komit: [repo] no luck']);
+		assert.ok(buttons.every(b => !b.length), 'no pull request on a remote that is just a folder');
+	});
+	test('offers a pull request after a push, but not on the branch others merge into', async () => {
+		const buttons: string[][] = [];
+		t.answer('showInformationMessage', offered => {
+			buttons.push(offered);
+			return undefined;
+		});
+		t.git('remote', 'set-url', 'origin', 'https://gitlab.example.test/me/repo.git');
+		t.git('remote', 'set-url', '--push', 'origin', '../origin.git');
+		commit('b.txt');
+		await push();
+		t.git('checkout', '-q', '-b', 'feat/new');
+		t.answer('showWarningMessage', offered => offered[0]);
+		commit('c.txt');
+		await push();
+		t.git('remote', 'set-url', 'origin', 'git@github.com:me/repo.git');
+		commit('d.txt');
+		await push();
+		assert.deepStrictEqual(buttons, [[], ['Create MR'], ['Create PR']]);
+	});
+
 	test('pulls what is new, and leaves local changes in peace', async () => {
 		remote.commit('theirs.txt', 'x\n');
 		t.write('a.txt', 'mine\n');
@@ -159,7 +229,7 @@ suite('push, pull and fetch', function () {
 	test('fetch changes no file', async () => {
 		remote.commit('theirs.txt', 'x\n');
 		const head = t.git('rev-parse', 'HEAD');
-		await fetchBranches(t.repo);
+		await fetchBranches(t.api, t.repo);
 		assert.deepStrictEqual([t.git('rev-parse', 'HEAD'), t.repo.state.HEAD?.behind], [head, 1]);
 	});
 });

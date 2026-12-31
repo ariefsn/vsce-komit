@@ -7,7 +7,7 @@ import { changeWithGit, gitError } from '../../git/run';
 import { headCommit, stagedPaths, stagedTree } from '../../git/staging';
 import { branchName, openProvider } from '../../agent/service/support';
 import { offerToStageAll } from '../../ui/generate-commit';
-import { pushNow } from '../../ui/sync';
+import { pushNow, reportPush } from '../../ui/sync';
 import { editText } from '../edit-text';
 import { note, result } from '../print';
 import { session } from '../session';
@@ -129,9 +129,10 @@ export async function commitCommand(desk: Desk, choices: CommitChoices): Promise
 	const commitId = await headCommit(api.git.path, cwd);
 	const branch = await branchName(api, cwd);
 	if (choices.push) {
-		await pushNow(api, repo).catch((error: Error) => {
+		const pushed = await pushNow(api, repo).catch((error: Error) => {
 			throw new KomitError(`${choices.amend ? 'Amended' : 'Committed'}, but not pushed. ${error.message}`, [], (error as KomitError).details);
 		});
+		await reportPush(api, repo, pushed);
 	}
 	result(desk.json
 		? JSON.stringify({ repository: repoName(repo), branch, message, commit: commitId }, null, 2)

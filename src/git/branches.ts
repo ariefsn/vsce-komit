@@ -49,6 +49,15 @@ export async function resolveBaseBranch(
 	return undefined;
 }
 
+/** Whether this is the branch others merge into, so it has no pull request of its own. */
+export async function isBaseBranch(gitPath: string, cwd: string, configured: string, remote: string, branch: string): Promise<boolean> {
+	if ([branch, `${remote}/${branch}`].includes(configured.trim())) {
+		return true;
+	}
+	const head = (await runGit(gitPath, cwd, ['symbolic-ref', '--quiet', `refs/remotes/${remote}/HEAD`]).catch(() => '')).trim();
+	return head ? head === `refs/remotes/${remote}/${branch}` : ['main', 'master', 'develop'].includes(branch);
+}
+
 function refExists(gitPath: string, cwd: string, ref: string): Promise<boolean> {
 	return runGit(gitPath, cwd, ['rev-parse', '--verify', '--quiet', ref])
 		.then(() => true)

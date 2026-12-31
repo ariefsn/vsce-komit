@@ -1,4 +1,5 @@
 import type { GitRepository } from '../../git/api';
+import { naming } from '../../ui/announce';
 import type { Envelope } from '../messages';
 import type { GlobalHandlers, RepoHandlers, Session } from '../session';
 import { changeHandlers } from './changes';
@@ -33,6 +34,7 @@ export async function dispatch(session: Session, message: Envelope): Promise<voi
 	}
 	const forRepo = own(repoHandlers, message.type) as AnyRepo | undefined;
 	if (forRepo) {
-		await forRepo(session, session.requireRepo(message.root), message);
+		const repo = session.requireRepo(message.root);
+		await naming(session.api!, repo, () => forRepo(session, repo, message));
 	}
 }

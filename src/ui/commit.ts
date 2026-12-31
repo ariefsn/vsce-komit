@@ -1,10 +1,11 @@
 import * as vscode from 'vscode';
-import { KomitError, output, showError } from '../core/errors';
+import { KomitError, output } from '../core/errors';
 import { type GitAPI, type GitRepository, requireGitAPI } from '../git/api';
 import { type CommitOptions, commitStaged, HookFailure } from '../git/commit';
 import { changeableCommit, undoCommit } from '../git/last-commit';
 import { repoName, resolveRepository } from '../git/repositories';
 import { hasStagedChanges, headCommit, stagedTree } from '../git/staging';
+import { about, announce, announcePush, naming, said, showErrorOf } from './announce';
 import { exclusively } from './busy';
 import { offerToStageAll } from './generate-commit';
 import { pushNow } from './sync';
@@ -38,16 +39,23 @@ async function commit(api: GitAPI, repo: GitRepository, message: string, options
 			throw error;
 		}
 		// Not awaited: it stays up until the user reacts, and the panel must not wait for that.
-		offerWithoutHooks(api, repo, message, options, error).catch(showError);
+		offerWithoutHooks(api, repo, message, options, error).catch(showErrorOf(api, repo));
 		return;
 	}
 	const branch = repo.state.HEAD?.name ?? repoName(repo);
-	vscode.window.setStatusBarMessage(options.amend ? `Komit: amended the last commit on ${branch}` : `Komit: committed to ${branch}`, 4000);
-	if (options.push) {
-		await pushNow(api, repo).catch(error => {
-			// The commit is made either way, which the error alone would leave in doubt.
-			throw error instanceof KomitError ? new KomitError(`Committed, but not pushed. ${error.message}`, error.actions, error.details) : error;
-		});
+	const done = options.amend ? `amended the last commit on ${branch}` : `committed to ${branch}`;
+	if (!options.push) {
+		announce(api, repo, done);
+		return;
+	}
+	const pushed = await pushNow(api, repo).catch(error => {
+		// The commit is made either way, which the error alone would leave in doubt.
+		throw error instanceof KomitError ? new KomitError(`Committed, but not pushed. ${error.message}`, error.actions, error.details) : error;
+	});
+	if (pushed.state === 'pushed') {
+		await announcePush(api, repo, pushed.remote, `committed and pushed ${pushed.branch} to ${pushed.remote}`);
+	} else {
+		announce(api, repo, pushed.state === 'declined' ? `${done}, but did not push` : done);
 	}
 }
 
@@ -61,7 +69,7 @@ async function offerWithoutHooks(
 	output().error(failure.details ?? failure.message);
 
 	const picked = await vscode.window.showErrorMessage(
-		`Komit: a hook stopped the commit. ${failure.message}`, skip, ...(failure.details ? [details] : []));
+		about(api, repo, `a hook stopped the commit. ${failure.message}`), skip, ...(failure.details ? [details] : []));
 	if (picked === details) {
 		output().show(true);
 	}
@@ -97,7 +105,7 @@ export function undoLastCommit(api: GitAPI, repo: GitRepository): Promise<void> 
 			repo.inputBox.value = last.message;
 		}
 		await repo.status();
-		vscode.window.setStatusBarMessage(`Komit: undid ${last.sha.slice(0, 7)}. Its changes are staged`, 6000);
+		said(api, repo, `undid ${last.sha.slice(0, 7)}. Its changes are staged`);
 	});
 }
 
@@ -110,5 +118,5 @@ export async function runOnRepository(
 	if (!repo) {
 		throw new KomitError('No Git repository is open.');
 	}
-	await action(api, repo);
+	await naming(api, repo, () => action(api, repo));
 }

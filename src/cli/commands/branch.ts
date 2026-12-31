@@ -32,8 +32,8 @@ export async function pushCommand({ api, repo }: Desk): Promise<void> {
 }
 
 /** `komit fetch` */
-export async function fetchCommand({ repo }: Desk): Promise<void> {
-	await fetchBranches(repo);
+export async function fetchCommand({ api, repo }: Desk): Promise<void> {
+	await fetchBranches(api, repo);
 }
 
 /** `komit pull` */

@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 export interface ErrorAction {
 	title: string;
 	command: string;
+	args?: unknown[];
 }
 
 /** An error with a next step attached, per FR-16. */
@@ -53,6 +54,16 @@ export function initErrorOutput(context: vscode.ExtensionContext): void {
 	context.subscriptions.push(output());
 }
 
+/** The repository an error is about, where the user has to be told. Kept apart from its message, which not only people read. */
+const repositories = new WeakMap<object, string>();
+
+/** With no name there is only one repository, and nothing to tell apart. */
+export function nameRepository(error: unknown, name: string | undefined): void {
+	if (name && typeof error === 'object' && error !== null) {
+		repositories.set(error, name);
+	}
+}
+
 export async function showError(error: unknown): Promise<void> {
 	if (error instanceof vscode.CancellationError) {
 		return;
@@ -66,6 +77,7 @@ export async function showError(error: unknown): Promise<void> {
 			error instanceof Error ? error.stack : undefined,
 		);
 
+	const name = typeof error === 'object' && error !== null ? repositories.get(error) : undefined;
 	output().error(err.details ? `${err.message}\n${err.details}` : err.message);
 
 	const buttons = err.actions.map(a => a.title);
@@ -73,7 +85,7 @@ export async function showError(error: unknown): Promise<void> {
 		buttons.push(SHOW_DETAILS);
 	}
 
-	const picked = await vscode.window.showErrorMessage(`Komit: ${err.message}`, ...buttons);
+	const picked = await vscode.window.showErrorMessage(`Komit: ${name ? `[${name}] ` : ''}${err.message}`, ...buttons);
 
 	if (picked === SHOW_DETAILS) {
 		output().show(true);
@@ -82,6 +94,6 @@ export async function showError(error: unknown): Promise<void> {
 
 	const action = err.actions.find(a => a.title === picked);
 	if (action) {
-		await vscode.commands.executeCommand(action.command);
+		await vscode.commands.executeCommand(action.command, ...action.args ?? []);
 	}
 }
