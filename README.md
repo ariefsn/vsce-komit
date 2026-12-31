@@ -51,13 +51,13 @@ Everything Komit does is in five tabs.
 | --- | --- |
 | **Commit** | Stage and unstage files or whole folders, open their diffs, generate a message and commit. Push, pull, switch branches, stash and resolve conflicts. The message is the same one as in Source Control. |
 | **PR** | Pick the base branch, generate the title and description, copy them, or create the PR or MR. |
-| **Graph** | Look through the history of all branches, and create, push and delete tags. |
+| **Graph** | Look through and search the history of all branches, and create, push and delete tags. |
 | **Providers** | Add, edit, switch and delete providers. |
 | **Settings** | Connect AI agents and decide what they may do, edit the prompt and signature, and reach every other setting. |
 
 The arrow next to **Commit** has more:
 
-- **Commit & Push** sends the branch right after the commit.
+- **Commit & Push** sends the branch right after the commit. A notification tells you when it is done, with a button to create the PR or MR.
 - **Commit (Amend)** adds what is staged to the last commit. The text in the box becomes its message; an empty box keeps the one it has.
 - **Commit (No Hooks)** skips every Git hook, for when one is broken. `git commit --no-verify` still runs some of them; this does not. Komit offers it when a hook stops a commit. AI agents cannot ask for it.
 - **Undo Last Commit** stages the changes of that commit again and puts its message back in the box.
@@ -78,7 +78,7 @@ Below the changed files:
 - **Stashes** puts changes away under a name, which Komit can suggest: tracked files, new ones too, or only what is staged. Start with **Stash…** in the **⋯** menu; the card itself is only there while you have stashes. Click a stash to see its files, then apply, pop or drop it. A stash that does not fit is always kept, and a dropped one can be undone.
 - **Conflicts** shows up while a merge, rebase, cherry-pick or revert waits for you. Click a file to resolve it, tick it off, then **Continue**, or **Abort** to go back.
 
-Changed files are grouped by folder. The icon next to **Staged** and **Changes** switches between that tree and a flat list, for the files in a stash too, and so does `komit.panel.fileView`. The arrows beside it collapse or expand every folder at once.
+Changed files are grouped by folder, with the icons of your editor's file icon theme. The icon next to **Staged** and **Changes** switches between that tree and a flat list, for the files in a stash or a commit too, and so does `komit.panel.fileView`. The arrows beside it collapse or expand every folder at once.
 
 ![Changes divided into two commits](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/panel-split.png)
 
@@ -87,6 +87,7 @@ The **Graph** tab shows the history:
 - **All branches**, or only yours, with a line in its own color for each. A ring instead of a dot is a commit that is not pushed yet.
 - Click a commit for its full message and its files, and a file for what changed in it. From there you can also copy its SHA or tag it.
 - **Tags** lists your tags. Open it to see which of them the remote has. **Create Tag** makes one at the last commit or at the one you clicked, and can write its message from the commits since the tag before.
+- Search by message, author or SHA. This goes through the whole history, on all branches or just yours.
 - Pushing and deleting tags always asks first. A tag that the remote has for something else is never replaced, and Komit tells you when pushing one may start a release.
 
 ![The Graph tab with tags and one commit open](https://raw.githubusercontent.com/ariefsn/vsce-komit/main/assets/showcase/panel-graph.png)
@@ -294,7 +295,7 @@ Three routes, all equivalent:
 - **Settings UI**, searching for "Komit".
 - **`settings.json`** directly.
 
-Workspace settings give you per-repository values, so a work signature in one repo and a personal one in another needs nothing special.
+Workspace settings give you per-repository values, so a work signature in one repo and a personal one in another needs nothing special. They stay with the repository and are not part of the settings [shared between editors](#shared-between-editors).
 
 ### Ticket scopes
 
@@ -321,6 +322,22 @@ Bullet counts and line lengths are settings, so you can tune the shape without r
 ```
 
 A range like `[2, 4]` asks for two to four. A single number like `[3]` asks for exactly three.
+
+`komit.limits.messageChars` caps the whole commit message. A provider can have a message length of its own too. The first one that is set counts:
+
+1. `komit.limits.messageChars` in the workspace
+2. **Message length** of the provider
+3. `komit.limits.messageChars` in your user settings
+
+### Reasoning models
+
+A reasoning model can spend all its output tokens on thinking, before it writes anything. The error then has a **Raise Max Tokens** button. To make it think less, set **Reasoning effort** in the **Providers** tab. To turn thinking off, use **Extra body**, which sends more fields along with each request. Which field does that depends on the API. For GLM it is:
+
+```json
+{"thinking": {"type": "disabled"}}
+```
+
+The model, the prompt and the token budget cannot be replaced this way.
 
 ### Signatures
 
